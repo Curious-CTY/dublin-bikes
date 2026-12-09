@@ -1,0 +1,534 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bike Refill Planner – Dublin Bikes rebalancing decision support</title>
+<style>
+  :root{--ink:#1d2733;--muted:#5b6b7c;--line:#d8e0e8;--bg:#f5f8fb;--card:#fff;--blue:#1f5f9e;
+        --ok:#2e7d32;--watch:#b26a00;--refill:#c62828;--flag:#6a1b9a}
+  *{box-sizing:border-box}
+  body{margin:0;font-family:system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif;color:var(--ink);background:linear-gradient(180deg,#eaf2fa 0,#f5f8fb 320px);line-height:1.45}
+  header{background:linear-gradient(120deg,#0f3a63,#1f6fb2);color:#fff;padding:20px 24px;display:flex;align-items:center;gap:14px}
+  header .logo{font-size:2.1rem;line-height:1}
+  header h1{margin:0;font-size:1.6rem}
+  header p{margin:4px 0 0;opacity:.85;font-size:.92rem}
+  .warnline{background:#fff4e5;border-bottom:1px solid #f0c98a;padding:8px 20px;font-size:.9rem}
+  main{max-width:1150px;margin:0 auto;padding:16px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px 16px;margin-bottom:14px;box-shadow:0 1px 3px rgba(16,40,70,.06)}
+  h2{font-size:1.1rem;margin:0 0 10px;display:flex;align-items:center;gap:8px}
+  button{background:var(--blue);color:#fff;border:0;border-radius:6px;padding:8px 12px;font-size:.92rem;cursor:pointer;margin:3px 4px 3px 0}
+  button.secondary{background:#e8eef4;color:var(--ink)}
+  button:disabled{opacity:.5;cursor:wait}
+  .qbtn{border-radius:20px}
+  textarea{width:100%;padding:8px;border:1px solid var(--line);border-radius:6px;font-size:.95rem;min-height:60px}
+  .small{font-size:.85rem;color:var(--muted)}
+  table{border-collapse:collapse;width:100%;font-size:.86rem}
+  th,td{border-bottom:1px solid var(--line);padding:6px;text-align:left;vertical-align:top}
+  th{background:#eef3f8}
+  .tablewrap{overflow-x:auto}
+  .lvl{font-weight:700;padding:2px 8px;border-radius:12px;color:#fff;white-space:nowrap;display:inline-block}
+  .OK{background:var(--ok)} .Watch{background:var(--watch)} .Refill{background:var(--refill)} .Unknown{background:#777}
+  .flag{color:var(--flag);font-weight:600}
+  .reh{background:#fff3cd;color:#7a5300;border-radius:4px;padding:1px 5px;font-weight:600;font-size:.8rem}
+  .answer{background:#f7fafc;border-left:4px solid var(--blue);padding:10px 14px;margin-top:10px;border-radius:10px}
+  .q{font-weight:600;margin-top:14px}
+  .status{font-size:.85rem;color:var(--muted);margin-top:6px}
+  .err{color:var(--refill);font-weight:600}
+  details summary{cursor:pointer;font-weight:600}
+  code{background:#eef3f8;padding:1px 4px;border-radius:3px}
+  .strip{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-bottom:14px}
+  .stat{background:#fff;border:1px solid var(--line);border-radius:14px;padding:12px 14px;display:flex;gap:10px;align-items:center}
+  .stat .ico{font-size:1.6rem} .stat .n{font-size:1.5rem;font-weight:800;line-height:1} .stat .t{font-size:.8rem;color:var(--muted)}
+  .stat.Refill{border-left:6px solid var(--refill)} .stat.Watch{border-left:6px solid var(--watch)} .stat.OK{border-left:6px solid var(--ok)}
+  .health span{display:inline-block;margin-right:10px;font-size:.82rem}
+  .good{color:var(--ok);font-weight:700} .bad{color:var(--refill);font-weight:700}
+  .stations{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:12px}
+  .st{background:#fff;border:1px solid var(--line);border-radius:14px;padding:12px 14px;border-top:6px solid #999}
+  .st.OK{border-top-color:var(--ok);background:#fff} .st.Watch{border-top-color:var(--watch);background:#fffaf2} .st.Refill{border-top-color:var(--refill);background:#fff6f6}
+  .st .top{display:flex;justify-content:space-between;align-items:center;gap:6px}
+  .st h3{margin:0;font-size:1rem}
+  .st .sub{font-size:.8rem;color:var(--muted)}
+  .st .act{font-size:.85rem;margin-top:6px}
+  .meter{position:relative;height:10px;background:#e9eef3;border-radius:6px;margin:16px 0 4px}
+  .meter .fill{position:absolute;left:0;top:0;bottom:0;border-radius:6px}
+  .meter .mark{position:absolute;top:-4px;bottom:-4px;width:2px;background:#556}
+  .meter .mark span{position:absolute;top:-16px;left:-14px;font-size:.68rem;color:var(--muted);white-space:nowrap}
+  .meterlbl{font-size:.75rem;color:var(--muted);display:flex;justify-content:space-between}
+  .pill{display:inline-block;font-size:.75rem;border-radius:10px;padding:1px 8px;margin:4px 4px 0 0;background:#eef3f8}
+  .pill.flagp{background:#f3e5f5;color:var(--flag);font-weight:600}
+  .pill.vanp{background:#e3f2fd;color:#0d47a1;font-weight:600}
+  .pill.rainp{background:#e0f2f1;color:#00695c}
+  .vans{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px;margin-top:12px}
+  .van{background:#f7fafc;border:1px solid var(--line);border-radius:12px;padding:10px 12px;font-size:.88rem}
+</style>
+</head>
+<body>
+<header>
+  <div class="logo">🚲</div>
+  <div><h1>Bike Refill Planner</h1>
+  <p>Decision support for a 3-month pilot of data-driven van rebalancing – 12 central Dublin Bikes stations, 2 vans</p></div>
+</header>
+<div class="warnline"><strong>AI can make mistakes; a person makes the final decision.</strong>
+  The planner recommends. The shift supervisor makes each round's call; the Head of Operations decides on the pilot.
+  Station data are real; the Sheet's operational values (depot minutes, refill size, notes) are fictional.</div>
+<main>
+
+<div class="strip" id="strip"></div>
+
+<section class="card">
+  <h2>🗺️ This round at a glance <span class="small" id="glanceTime" style="font-weight:400"></span></h2>
+  <div class="health small" id="health"></div>
+  <div class="small" id="roundInfo" style="margin-top:4px"></div>
+  <div class="stations" id="stationCards" style="margin-top:10px"><div class="small">Loading live data…</div></div>
+  <div class="vans" id="vanCards"></div>
+</section>
+
+<section class="card">
+  <h2>💬 Ask the planner</h2>
+  <div>
+    <button class="secondary qbtn">What should we do this round?</button>
+    <button class="secondary qbtn">Why is Mountjoy Square East at that level?</button>
+    <button class="secondary qbtn">What if Hardwicke Street had 15 bikes?</button>
+    <button class="secondary qbtn">Which pilot station had the most empty episodes in 2025, and is it rising?</button>
+    <button class="secondary qbtn">How does rain change bike use?</button>
+    <button class="secondary qbtn">Can I get a refund for a broken bike?</button>
+  </div>
+  <textarea id="question" placeholder="Or type a question or a follow-up…"></textarea>
+  <div><button id="ask">Ask</button><button class="secondary" id="refresh">Refresh data only (no AI)</button><button class="secondary" id="newChat">New conversation</button></div>
+  <div class="status" id="status"></div>
+  <div id="conversation"></div>
+</section>
+
+<section class="card">
+  <details open>
+  <summary>🧮 Show the working – every number, its source and time (computed by code, not by the AI)</summary>
+  <div class="small" id="fetchInfo" style="margin-top:8px">Loading…</div>
+  <div class="tablewrap"><table id="planTable"></table></div>
+  <h2 style="margin-top:14px">🚐 Van visits this round</h2>
+  <div class="tablewrap"><table id="vanTable"></table></div>
+  <h2 style="margin-top:14px">🌧️ Rain forecast read from Open-Meteo</h2>
+  <div class="tablewrap"><table id="rainTable"></table></div>
+  </details>
+</section>
+
+<section class="card">
+  <h2>📊 What 2025 taught us (from the stored summary of 7.4 million station reports)</h2>
+  <div class="tablewrap"><table id="histTable"></table></div>
+  <p class="small" id="histInfo"></p>
+</section>
+
+<section class="card">
+  <h2>📜 Decision Policy</h2>
+  <pre class="small" id="policyText" style="white-space:pre-wrap;font-family:inherit"></pre>
+</section>
+
+<section class="card">
+  <h2>📚 Sources</h2>
+  <ul class="small">
+    <li><strong>Live bikes:</strong> Dublin Bikes GBFS feed <code>api.cyclocity.fr/contracts/dublin/gbfs/station_status.json</code> – fields <code>num_bikes_available</code>, <code>num_docks_available</code>, <code>is_renting</code>, <code>last_reported</code>; updated about every minute. Bike data: Dublin City Council / JCDecaux, CC BY 4.0. Read live at each question.</li>
+    <li><strong>Rain forecast:</strong> Open-Meteo forecast API (<code>api.open-meteo.com/v1/forecast</code>), hourly <code>precipitation</code> for Dublin city (53.35 N, 6.26 W), Europe/Dublin time; updated several times a day. Weather data by Open-Meteo.com, CC BY 4.0. Read live at each question.</li>
+    <li><strong>History:</strong> Dublin Bikes Historical Station Data, January–December 2025 (Dublin City Council / Smart Dublin, data.gov.ie, CC BY 4.0), 7,376,617 rows, summarised once into <code>summary.json</code> by the analysis notebook. 2025 rain from the Open-Meteo historical archive (CC BY 4.0).</li>
+    <li><strong>Operations Sheet:</strong> the team's Google Sheet (12 stations), read live at each question. Its depot minutes, refill sizes and notes are fictional.</li>
+    <li><strong>Explanations:</strong> Google Gemini, called through the team's own server (a Cloudflare Worker that holds the key). The AI is given only the numbers computed below; code does all the calculations.</li>
+  </ul>
+</section>
+</main>
+
+<script>
+/* ================= CONFIGURATION (no secrets here – the AI key lives only in the Cloudflare Worker) ================= */
+const SHEET_URL  = 'https://docs.google.com/spreadsheets/d/e/2PACX-1vR5h6uo8RHPX_upbrIlQIxn1xdD5UMv1fXeSoaXIZXG8tdgBJ0lqbi8W3VCS5dojB7D_3VgxRigoLx4/pub?output=csv';
+const GBFS_URL   = 'https://api.cyclocity.fr/contracts/dublin/gbfs/station_status.json';
+const RAIN_URL   = 'https://api.open-meteo.com/v1/forecast?latitude=53.35&longitude=-6.26&hourly=precipitation,precipitation_probability&timezone=Europe%2FDublin&forecast_days=2';
+const SUMMARY_URL = 'summary.json';
+const WORKER_URL = 'https://REPLACE-WITH-YOUR-WORKER.workers.dev';   // set after the Worker is created
+const MODEL_NAME = 'gemini-3.1-flash-lite';                           // the model the Worker uses (shown for cost only)
+// Paid-tier price, USD per 1M tokens (ai.google.dev/gemini-api/docs/pricing, checked 9 Dec 2026). Free tier = $0.
+const PRICE_IN = 0.25, PRICE_OUT = 1.50;
+
+const TZ = 'Europe/Dublin';
+const VISITS_PER_VAN = 2, DEFAULT_VANS = 2, STALE_MIN = 60;
+const ROUND_STARTS = [7, 9, 11, 13, 15, 17];
+// Irish public holidays (treated like weekends, as in the 2025 analysis)
+const HOLIDAYS = ['2026-01-01','2026-02-02','2026-03-17','2026-04-06','2026-05-04','2026-06-01','2026-08-03','2026-10-26','2026-12-25','2026-12-28',
+                  '2027-01-01','2027-02-01','2027-03-17','2027-03-29','2027-05-03','2027-06-07','2027-08-02','2027-10-25','2027-12-27','2027-12-28'];
+
+const POLICY = `DUBLIN BIKES REBALANCING POLICY (pilot, 12 central stations, agreed 9 Dec 2026)
+1. Who decides and by when: (a) The pilot: the Head of Operations approves or refuses a 3-month pilot of data-driven rebalancing at these 12 stations by 15 January 2027. (b) During the pilot: the shift supervisor makes the call for each 2-hour van round before it starts (rounds start 07:00, 09:00, 11:00, 13:00, 15:00, 17:00). The planner recommends; it never dispatches a van. Each call and its reason are recorded.
+2. The numbers that count: for each station, live bikes available now, and need_2h = the 75th percentile of net bikes lost over the next 2 hours for that station, hour and day type (weekday / weekend-or-holiday) in 2025, measured from windows that started at least half full (stored summary). Levels: REFILL NOW if live bikes = 0 or live bikes < need_2h. WATCH if not Refill now and live bikes <= the station's 25th percentile (p25) for this hour and day type. OK otherwise.
+3. Live sources: live bikes from the Dublin Bikes GBFS feed at each question. If the Open-Meteo forecast shows >= 0.5 mm rain in any hour of the next 2 hours, need_2h is multiplied by the 2025 rain factor for the time band (06-10: 0.82; 10-16: 0.76; 16-20: 0.80; other hours: no change), rounded. A station whose live report is more than 60 minutes old is flagged as stale.
+4. Rehearsal columns and notes: live_bikes_override replaces the live bike count for that row. vans_override (first filled value in any row) replaces the number of vans. Both are always labelled REHEARSAL. in_pilot = no: not rated. A note containing "closed", "no visits" or "works": no van visit, flagged. A note containing "event": raise one level (OK -> Watch -> Refill now). Other notes are shown and change nothing.
+5. Vans: 2 vans x 2 visits = 4 visits per round, at most one visit per station per round. Refill-now stations are ranked by shortfall (need_2h - live bikes, at least 1 for a station at 0); tie -> higher 2025 weekday-morning empty share; tie -> smaller depot_minutes. Each visit brings refill_size bikes, or fewer if the docks are nearly full. Refill-now stations without a visit are flagged "no van this round". Watch stations get any visits left over, in the same order.
+6. Not covered: bike repairs, customer complaints and refunds, prices and memberships, safety incidents, stations outside the pilot, and full stations (no free docks). These go to customer service, maintenance or network planning.`;
+
+/* ================= HELPERS ================= */
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const pct = x => x == null ? '–' : (100 * x).toFixed(1) + '%';
+const num = v => { const n = parseFloat(String(v ?? '').trim().replace(',', '.')); return isNaN(n) ? null : n; };
+const LEVELS = ['OK', 'Watch', 'Refill'];
+const LABEL = {OK: 'OK', Watch: 'Watch', Refill: 'Refill now', Unknown: 'Unknown'};
+
+function parseCSV(text){
+  const rows = []; let row = [], cur = '', q = false;
+  for (let i = 0; i < text.length; i++){
+    const c = text[i];
+    if (q){ if (c === '"'){ if (text[i+1] === '"'){ cur += '"'; i++; } else q = false; } else cur += c; }
+    else if (c === '"') q = true;
+    else if (c === ','){ row.push(cur); cur = ''; }
+    else if (c === '\n'){ row.push(cur); rows.push(row); row = []; cur = ''; }
+    else if (c !== '\r') cur += c;
+  }
+  if (cur !== '' || row.length){ row.push(cur); rows.push(row); }
+  const head = rows.shift().map(h => h.trim().toLowerCase());
+  if (head[0] === '') head[0] = 'station_id';   // tolerate an empty first header cell
+  return rows.filter(r => r.some(v => v.trim() !== '')).map(r => Object.fromEntries(head.map((h, i) => [h, (r[i] ?? '').trim()])));
+}
+
+// Dublin local time parts for any Date
+function dublinParts(d){
+  const f = new Intl.DateTimeFormat('en-GB', {timeZone: TZ, year:'numeric', month:'2-digit', day:'2-digit', hour:'2-digit', minute:'2-digit', weekday:'short', hourCycle:'h23'});
+  const p = Object.fromEntries(f.formatToParts(d).map(x => [x.type, x.value]));
+  const date = `${p.year}-${p.month}-${p.day}`;
+  const dow = ['Mon','Tue','Wed','Thu','Fri','Sat','Sun'].indexOf(p.weekday);
+  return {date, hour: parseInt(p.hour, 10), minute: parseInt(p.minute, 10), dow, weekdayName: p.weekday,
+          daytype: (dow >= 5 || HOLIDAYS.includes(date)) ? 'weekend' : 'weekday', holiday: HOLIDAYS.includes(date)};
+}
+function rainBand(h){ return h >= 6 && h < 10 ? '06-10' : h >= 10 && h < 16 ? '10-16' : h >= 16 && h <= 20 ? '16-20' : null; }
+
+/* ================= DATA ================= */
+let SUMMARY = null;
+async function loadSummary(){
+  if (SUMMARY) return SUMMARY;
+  const r = await fetch(SUMMARY_URL, {cache: 'no-store'});
+  if (!r.ok) throw new Error('Could not load summary.json');
+  SUMMARY = await r.json(); return SUMMARY;
+}
+
+async function loadLive(){
+  const summary = await loadSummary();
+  const now = new Date(), errors = [];
+  let sheet = [], status = {}, gbfsTime = null, rain = null;
+  const [rs, rg, rr] = await Promise.allSettled([
+    fetch(SHEET_URL + '&t=' + Date.now(), {cache: 'no-store'}).then(r => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.text(); }),
+    fetch(GBFS_URL + '?t=' + Date.now(), {cache: 'no-store'}).then(r => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); }),
+    fetch(RAIN_URL, {cache: 'no-store'}).then(r => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
+  ]);
+  if (rs.status === 'fulfilled'){
+    try { sheet = parseCSV(rs.value); if (!sheet.length || !('station_name' in sheet[0])) throw new Error('unexpected format'); }
+    catch(e){ sheet = []; errors.push('Operations Sheet could not be read: ' + e.message); }
+  } else errors.push('Operations Sheet could not be read: ' + rs.reason.message);
+  if (rg.status === 'fulfilled'){
+    const j = rg.value; gbfsTime = j.last_updated ? new Date(j.last_updated * 1000) : null;
+    for (const s of (j.data?.stations || [])) status[String(s.station_id)] = s;
+  } else errors.push('Dublin Bikes live feed could not be read: ' + rg.reason.message);
+  if (rr.status === 'fulfilled') rain = rr.value;
+  else errors.push('Rain forecast could not be read (rain rule not applied): ' + rr.reason.message);
+  return {now, fetchedAt: now.toISOString(), sheet, status, gbfsTime, rain, errors, summary};
+}
+
+/* ================= POLICY ENGINE (code computes) ================= */
+function rainNext2h(rain, parts){
+  if (!rain || !rain.hourly) return null;
+  const t = rain.hourly.time, p = rain.hourly.precipitation, pp = rain.hourly.precipitation_probability || [];
+  const i0 = t.indexOf(`${parts.date}T${String(parts.hour).padStart(2, '0')}:00`);   // this hour and the next one
+  const hours = i0 < 0 ? [] : [i0, i0 + 1].filter(i => i < t.length).map(i => ({time: t[i], mm: p[i], prob: pp[i] ?? null}));
+  const maxmm = hours.length ? Math.max(...hours.map(x => x.mm ?? 0)) : null;
+  return {hours, maxmm};
+}
+
+function computePlan(live, scenario){
+  const {sheet, status, summary, now} = live;
+  const parts = dublinParts(now);
+  const prof = summary.meta.profile_columns;
+  const ci = Object.fromEntries(prof.map((c, i) => [c, i]));
+  const rainInfo = rainNext2h(live.rain, parts);
+  const band = rainBand(parts.hour);
+  const factor = band ? summary.rain.factor_by_band[band] : null;
+  const wet = rainInfo && rainInfo.maxmm != null && rainInfo.maxmm >= summary.rain.wet_mm_per_hour;
+  const rainApplied = !!(wet && factor);
+
+  // Rule 4: vans_override = first filled value in any row
+  let vans = DEFAULT_VANS, vansSource = 'Decision Policy (2 vans)';
+  const vo = sheet.find(r => num(r.vans_override) != null);
+  if (vo){ vans = Math.max(0, Math.round(num(vo.vans_override))); vansSource = `REHEARSAL value (vans_override = ${vo.vans_override}, row ${vo.station_name})`; }
+  const visits = vans * VISITS_PER_VAN;
+
+  const stations = [];
+  for (const row of sheet){
+    const id = String(row.station_id || '').trim();
+    const st = {id, name: row.station_name, area: row.area, notes: row.notes || '', reasons: [], flags: [], rehearsal: [], hypothetical: false,
+                depot: num(row.depot_minutes), refill: num(row.refill_size), capSheet: num(row.capacity)};
+    if (/^no$/i.test(row.in_pilot || '')){ st.level = 'Unknown'; st.notRated = true; st.reasons.push('in_pilot = no – not rated (Rule 4)'); stations.push(st); continue; }
+    const h = summary.stations[id];
+    if (!h){ st.level = 'Unknown'; st.error = 'No 2025 history for this station_id'; stations.push(st); continue; }
+    st.capacity = h.capacity; st.histEmptyPeak = h.empty_share_wkday_peak;
+    const pr = h.profile.find(x => x[ci.daytype] === parts.daytype && x[ci.hour] === parts.hour);
+    st.need2h = pr ? pr[ci.need_2h] : null; st.p25 = pr ? pr[ci.p25] : null; st.emptyShareHour = pr ? pr[ci.empty_share] : null;
+    st.medianHour = pr ? pr[ci.median_bikes] : null;
+    st.needAdj = st.need2h == null ? null : (rainApplied ? Math.round(st.need2h * factor) : st.need2h);
+
+    // live value
+    const s = status[id];
+    st.liveBikes = s ? s.num_bikes_available : null; st.liveDocks = s ? s.num_docks_available : null;
+    st.lastReported = s && s.last_reported ? new Date(s.last_reported * 1000) : null;
+    st.renting = s ? !!s.is_renting : null;
+    st.bikes = st.liveBikes; st.bikesSource = 'Dublin Bikes live feed';
+    const ov = num(row.live_bikes_override);
+    if (ov != null){ st.bikes = ov; st.bikesSource = 'REHEARSAL value (live_bikes_override in Sheet)'; st.rehearsal.push(`live_bikes_override = ${ov}`); }
+    if (scenario && scenario.id === id){ st.bikes = scenario.bikes; st.bikesSource = 'HYPOTHETICAL value from the question (what-if)'; st.hypothetical = true; }
+    if (st.bikes == null){ st.level = 'Unknown'; st.error = 'Station not found in the live feed'; stations.push(st); continue; }
+    if (!st.rehearsal.length && !st.hypothetical && st.lastReported){
+      const ageMin = Math.round((now - st.lastReported) / 60000); st.ageMin = ageMin;
+      if (ageMin > STALE_MIN) st.flags.push(`Live report is ${ageMin} min old (stale, Rule 3) – check the station`);
+    }
+    if (st.renting === false && !st.rehearsal.length) st.flags.push('Live feed says the station is not renting');
+
+    // Rule 2 levels
+    let lvl = 0;
+    if (st.bikes === 0){ lvl = 2; st.reasons.push(`0 bikes (${st.bikesSource}) → Refill now`); }
+    else if (st.needAdj != null && st.bikes < st.needAdj){ lvl = 2; st.reasons.push(`${st.bikes} bikes < need_2h ${st.needAdj}${rainApplied ? ` (${st.need2h} × rain factor ${factor})` : ''} → Refill now`); }
+    else if (st.p25 != null && st.bikes <= st.p25){ lvl = 1; st.reasons.push(`${st.bikes} bikes ≥ need_2h ${st.needAdj}, but ≤ this hour's p25 (${st.p25}) → Watch`); }
+    else st.reasons.push(`${st.bikes} bikes ≥ need_2h ${st.needAdj} and > p25 ${st.p25} → OK`);
+    if (rainApplied) st.reasons.push(`Rain ≥${summary.rain.wet_mm_per_hour} mm forecast in the next 2 h: need_2h ${st.need2h} × ${factor} = ${st.needAdj}`);
+
+    // Rule 4 notes
+    const n = st.notes.toLowerCase();
+    st.blocked = /\bclosed\b|no visits?|\bworks\b/.test(n);
+    if (/\bevent\b/.test(n) && lvl < 2){ lvl += 1; st.reasons.push(`Note mentions an event → raised one level to ${LABEL[LEVELS[lvl]]}`); }
+    if (st.blocked) st.flags.push(`Note: "${st.notes}" → no van visit (Rule 4)`);
+    else if (st.notes && !/\bevent\b/.test(n)) st.reasons.push(`Note read: "${st.notes}" – changes nothing under the policy`);
+    st.lvl = lvl; st.level = LEVELS[lvl];
+    st.shortfall = st.needAdj == null ? 0 : Math.max(st.needAdj - st.bikes, st.bikes === 0 ? 1 : 0);
+    stations.push(st);
+  }
+
+  // Rule 5 vans
+  const order = (a, b) => (b.shortfall - a.shortfall) || ((b.histEmptyPeak ?? 0) - (a.histEmptyPeak ?? 0)) || ((a.depot ?? 99) - (b.depot ?? 99));
+  const refill = stations.filter(s => s.level === 'Refill' && !s.blocked).sort(order);
+  const watch = stations.filter(s => s.level === 'Watch' && !s.blocked).sort(order);
+  refill.forEach((s, i) => s.rank = i + 1);
+  const queue = [...refill, ...watch];
+  const vanList = Array.from({length: vans}, (_, i) => ({van: `Van ${i + 1}`, stops: []}));
+  let used = 0;
+  for (const s of queue){
+    if (used >= visits) break;
+    const v = vanList[used % vans]; used++;
+    const room = s.liveDocks != null && !s.rehearsal.length && !s.hypothetical ? s.liveDocks : Math.max(0, (s.capacity ?? 0) - s.bikes);
+    s.van = v.van; s.bring = Math.max(0, Math.min(s.refill ?? 10, room));
+    v.stops.push({station: s.name, id: s.id, level: s.level, bring: s.bring});
+  }
+  for (const s of refill) if (!s.van) s.flags.push('Refill now but no van this round (4 visits used) – Rule 5');
+  for (const s of stations){
+    if (s.level === 'Refill') s.action = s.van ? `${s.van}: bring up to ${s.bring} bikes this round` : (s.blocked ? 'Needs bikes but note says no visits' : 'Needs bikes – no van left this round');
+    else if (s.level === 'Watch') s.action = s.van ? `${s.van} (spare visit): bring up to ${s.bring} bikes` : 'Watch: check again next round';
+    else if (s.level === 'OK') s.action = 'No visit needed';
+  }
+  const nextRound = ROUND_STARTS.find(h => h > parts.hour) ?? null;
+  return {parts, stations, vans, vansSource, visits, visitsUsed: used, vanList, rain: rainInfo, rainApplied, rainFactor: factor, rainBand: band,
+          refillOrder: refill.map(s => s.name), nextRound, scenario: scenario || null};
+}
+
+/* ================= BIG-DATA ANSWERS (from the stored summary) ================= */
+function bigData(summary, sheet){
+  const ids = sheet.map(r => String(r.station_id)).filter(id => summary.stations[id]);
+  const pilot = ids.map(id => ({id, ...summary.stations[id]})).map(s => ({id: s.id, name: s.name, episodes_2025: s.episodes_2025,
+     jan_jun: s.episodes_by_month.slice(0, 6).reduce((a, b) => a + b, 0), jul_dec: s.episodes_by_month.slice(6).reduce((a, b) => a + b, 0),
+     episodes_by_month: s.episodes_by_month, weekday_morning_empty_share: s.empty_share_wkday_peak, weekend_morning_empty_share: s.empty_share_wkend_peak}))
+     .sort((a, b) => b.episodes_2025 - a.episodes_2025);
+  const all = Object.entries(summary.stations).map(([id, s]) => ({id, name: s.name, episodes_2025: s.episodes_2025})).sort((a, b) => b.episodes_2025 - a.episodes_2025);
+  const top = pilot[0];
+  return {
+    episode_definition: summary.meta.definitions.empty_episode,
+    pilot_stations_ranked_by_empty_episodes_2025: pilot,
+    most_episodes_pilot: top ? {...top, rising: top.jul_dec > top.jan_jun} : null,
+    most_episodes_all_114_stations: all[0],
+    rain_effect_2025: {raw_change_in_bike_movements: +(summary.rain.raw_ratio - 1).toFixed(3), matched_change_same_month_daytype_hour: +(summary.rain.matched_ratio - 1).toFixed(3),
+                       factor_by_band: summary.rain.factor_by_band, wet_hour: `>= ${summary.rain.wet_mm_per_hour} mm`, source: summary.rain.source},
+    citywide_empty_share_by_hour: summary.citywide.empty_share_by_hour,
+    citywide_episodes_by_month: summary.citywide.episodes_by_month,
+    insights_register: summary.insights.map(i => ({id: i.id, question: i.question, answer: i.answer})),
+    data: `${summary.meta.source}; ${summary.meta.rows_in_files.toLocaleString('en-IE')} rows, ${summary.meta.period}; licence ${summary.meta.licence}`
+  };
+}
+
+/* ================= RENDER ================= */
+const ICON = {OK: '✅', Watch: '⚠️', Refill: '🚨', Unknown: '❔'};
+function lvl(l){ return `<span class="lvl ${l}">${LABEL[l] || l}</span>`; }
+const fmtTime = d => d ? d.toLocaleString('en-IE', {timeZone: TZ, hour: '2-digit', minute: '2-digit', day: '2-digit', month: 'short'}) : '–';
+
+function renderAll(live, plan){
+  const {parts} = plan;
+  const count = l => plan.stations.filter(s => s.level === l).length;
+  const flags = plan.stations.reduce((n, s) => n + s.flags.length, 0);
+  const reh = plan.stations.some(s => s.rehearsal.length) || plan.vansSource.startsWith('REHEARSAL');
+  $('strip').innerHTML =
+    `<div class="stat Refill"><div class="ico">🚨</div><div><div class="n">${count('Refill')}</div><div class="t">Refill now</div></div></div>` +
+    `<div class="stat Watch"><div class="ico">⚠️</div><div><div class="n">${count('Watch')}</div><div class="t">Watch</div></div></div>` +
+    `<div class="stat OK"><div class="ico">✅</div><div><div class="n">${count('OK')}</div><div class="t">OK</div></div></div>` +
+    `<div class="stat"><div class="ico">🚐</div><div><div class="n">${plan.visitsUsed}/${plan.visits}</div><div class="t">Van visits used (${plan.vans} vans)</div></div></div>` +
+    `<div class="stat"><div class="ico">⚑</div><div><div class="n">${flags}</div><div class="t">Flags</div></div></div>` +
+    `<div class="stat"><div class="ico">🌧️</div><div><div class="n">${plan.rain && plan.rain.maxmm != null ? plan.rain.maxmm + ' mm' : '?'}</div><div class="t">Max rain next 2 h${plan.rainApplied ? ' – rain rule ON' : ''}</div></div></div>` +
+    (reh ? `<div class="stat" style="background:#fff3cd"><div class="ico">🧪</div><div><div class="n">ON</div><div class="t">Rehearsal values in use</div></div></div>` : '');
+  const okS = live.sheet.length > 0, okG = Object.keys(live.status).length > 0, okR = !!live.rain;
+  $('health').innerHTML = `Sources: <span class="${okS ? 'good' : 'bad'}">${okS ? '✓' : '✗'} Operations Sheet</span><span class="${okG ? 'good' : 'bad'}">${okG ? '✓' : '✗'} Dublin Bikes live feed${live.gbfsTime ? ' (' + fmtTime(live.gbfsTime) + ')' : ''}</span><span class="${okR ? 'good' : 'bad'}">${okR ? '✓' : '✗'} Open-Meteo rain forecast</span><span class="good">✓ 2025 history (summary.json)</span>`;
+  $('glanceTime').textContent = `· read ${fmtTime(live.now)} Dublin time`;
+  $('roundInfo').innerHTML = `Profile used: <strong>${parts.daytype}${parts.holiday ? ' (public holiday)' : ''}, ${String(parts.hour).padStart(2, '0')}:00</strong> · ${esc(plan.vans)} vans × ${VISITS_PER_VAN} visits = ${plan.visits} visits (${esc(plan.vansSource)})` +
+    (plan.nextRound == null || !ROUND_STARTS.includes(parts.hour) ? ` · <span class="small">Rounds start at ${ROUND_STARTS.map(h => h + ':00').join(', ')}${plan.nextRound != null ? '; next round ' + plan.nextRound + ':00' : '; no more rounds today'}</span>` : '');
+
+  let html = '';
+  for (const s of plan.stations){
+    if (s.error || s.notRated){ html += `<div class="st"><h3>${esc(s.name)}</h3><div class="${s.error ? 'err' : 'small'}">${esc(s.error || s.reasons[0])}</div></div>`; continue; }
+    const scale = Math.max(s.capacity || 1, 1), w = v => Math.min(100, (v ?? 0) / scale * 100);
+    const colour = s.level === 'Refill' ? 'var(--refill)' : s.level === 'Watch' ? 'var(--watch)' : 'var(--ok)';
+    const pills = [s.van ? `<span class="pill vanp">🚐 ${esc(s.van)}</span>` : '', plan.rainApplied ? `<span class="pill rainp">🌧️ rain rule</span>` : '',
+      s.rehearsal.length ? `<span class="pill" style="background:#fff3cd">🧪 rehearsal value</span>` : '', s.hypothetical ? `<span class="pill" style="background:#fff3cd">❓ what-if</span>` : '',
+      ...s.flags.map(f => `<span class="pill flagp" title="${esc(f)}">⚑ ${esc(f.length > 40 ? f.slice(0, 38) + '…' : f)}</span>`),
+      s.notes ? `<span class="pill" title="${esc(s.notes)}">📝 note</span>` : ''].join('');
+    html += `<div class="st ${s.level}">
+      <div class="top"><h3>${ICON[s.level]} ${esc(s.name)}</h3>${lvl(s.level)}</div>
+      <div class="sub">#${esc(s.id)} · ${esc(s.area)} · ${esc(s.capacity)} docks</div>
+      <div class="meter"><div class="fill" style="width:${w(s.bikes)}%;background:${colour}"></div>
+        <div class="mark" style="left:${w(s.needAdj)}%"><span>need ${esc(s.needAdj)}</span></div></div>
+      <div class="meterlbl"><span><strong>${esc(s.bikes)}</strong> bikes now${s.rehearsal.length ? ' <span class="reh">REHEARSAL</span>' : ''}</span><span>p25 ${esc(s.p25)} · empty ${pct(s.emptyShareHour)} of this hour in 2025</span></div>
+      <div class="act">${esc(s.action || '')}</div><div>${pills}</div></div>`;
+  }
+  $('stationCards').innerHTML = html;
+  $('vanCards').innerHTML = plan.vanList.map(v => `<div class="van"><strong>🚐 ${esc(v.van)}</strong> · ${v.stops.length}/${VISITS_PER_VAN} visits<br>${v.stops.length ? v.stops.map((x, i) => `${i + 1}. ${esc(x.station)} (${LABEL[x.level]}) – up to ${x.bring} bikes`).join('<br>') : 'No visit needed this round'}</div>`).join('')
+    + (plan.vans === 0 ? `<div class="van err">No vans available this round (${esc(plan.vansSource)})</div>` : '');
+
+  $('fetchInfo').innerHTML = `Data read ${esc(fmtTime(live.now))} (Dublin time). Sheet: published CSV. Live feed last_updated: ${esc(fmtTime(live.gbfsTime))}. Profile: ${parts.daytype}, hour ${parts.hour}.` +
+    (live.errors.length ? `<div class="err">${live.errors.map(esc).join('<br>')}</div>` : '');
+  let t = `<tr><th>Station</th><th>Bikes used</th><th>Live report</th><th>need_2h (2025)</th><th>p25 (2025)</th><th>Level</th><th>Reason</th><th>Van / flags</th></tr>`;
+  for (const s of plan.stations){
+    if (s.error || s.notRated){ t += `<tr><td>${esc(s.name)}</td><td colspan="7" class="${s.error ? 'err' : ''}">${esc(s.error || s.reasons[0])}</td></tr>`; continue; }
+    t += `<tr><td><strong>${esc(s.name)}</strong><br><span class="small">#${esc(s.id)} · ${esc(s.area)}</span></td>
+      <td>${esc(s.bikes)}${s.rehearsal.length ? ' <span class="reh">REHEARSAL</span>' : ''}${s.hypothetical ? ' <span class="reh">WHAT-IF</span>' : ''}<br><span class="small">${esc(s.bikesSource)}</span></td>
+      <td class="small">${s.liveBikes != null ? esc(s.liveBikes) + ' bikes, ' + esc(s.liveDocks) + ' docks free' : '–'}<br>${esc(fmtTime(s.lastReported))}${s.ageMin != null ? ' (' + s.ageMin + ' min ago)' : ''}</td>
+      <td>${esc(s.needAdj)}${plan.rainApplied ? `<br><span class="small">${esc(s.need2h)} × ${plan.rainFactor}</span>` : ''}</td><td>${esc(s.p25)}</td>
+      <td>${lvl(s.level)}${s.rank ? '<br><span class="small">refill rank ' + s.rank + '</span>' : ''}</td>
+      <td class="small">${s.reasons.map(esc).join('<br>')}</td>
+      <td>${s.van ? '<strong>' + esc(s.van) + '</strong> – up to ' + esc(s.bring) + ' bikes' : ''}${s.flags.map(f => `<br><span class="flag">⚑ ${esc(f)}</span>`).join('')}</td></tr>`;
+  }
+  $('planTable').innerHTML = t;
+  $('vanTable').innerHTML = `<tr><th>Van</th><th>Visits (max ${VISITS_PER_VAN})</th></tr>` + plan.vanList.map(v => `<tr><td>${esc(v.van)}</td><td>${v.stops.map(x => esc(x.station) + ' – up to ' + x.bring + ' bikes').join('; ') || 'none'}</td></tr>`).join('')
+    + `<tr><td colspan="2" class="small">Refill order (Rule 5: shortfall, then 2025 weekday-morning empty share, then depot minutes): ${esc(plan.refillOrder.join(' → ') || 'no station at Refill now')}</td></tr>`;
+  $('rainTable').innerHTML = `<tr><th>Hour (Dublin)</th><th>Rain mm</th><th>Chance %</th></tr>` + (plan.rain && plan.rain.hours.length ? plan.rain.hours.map(h => `<tr><td>${esc(h.time)}</td><td>${esc(h.mm)}</td><td>${esc(h.prob)}</td></tr>`).join('') : `<tr><td colspan="3">No forecast for this hour</td></tr>`)
+    + `<tr><td colspan="3" class="small">Rule 3: ≥ ${live.summary.rain.wet_mm_per_hour} mm in either hour → need_2h × ${plan.rainFactor ?? 'no factor outside 06–20'} (band ${plan.rainBand ?? 'none'}). Rain rule ${plan.rainApplied ? '<strong>applied</strong>' : 'not applied'}.</td></tr>`;
+}
+
+function renderHistory(summary, sheet){
+  const b = bigData(summary, sheet);
+  let h = `<tr><th>Pilot station</th><th>Empty episodes 2025</th><th>Jan–Jun</th><th>Jul–Dec</th><th>Weekday 07–10 empty</th><th>Weekend 07–10 empty</th></tr>`;
+  for (const s of b.pilot_stations_ranked_by_empty_episodes_2025) h += `<tr><td>${esc(s.name)}</td><td><strong>${s.episodes_2025}</strong></td><td>${s.jan_jun}</td><td>${s.jul_dec}${s.jul_dec > s.jan_jun ? ' ↑' : ''}</td><td>${pct(s.weekday_morning_empty_share)}</td><td>${pct(s.weekend_morning_empty_share)}</td></tr>`;
+  $('histTable').innerHTML = h;
+  $('histInfo').textContent = `Empty episode = ${b.episode_definition}. Rain: bike movements ${(100 * b.rain_effect_2025.matched_change_same_month_daytype_hour).toFixed(1)}% in wet hours vs dry hours of the same month, day type and hour (raw comparison ${(100 * b.rain_effect_2025.raw_change_in_bike_movements).toFixed(1)}%). Source: ${b.data}.`;
+}
+
+function md(text){
+  const lines = esc(text).split('\n'); let out = '', inList = false, table = [];
+  const flush = () => { if (!table.length) return; out += '<table>' + table.map((r, i) => '<tr>' + r.replace(/^\||\|$/g, '').split('|').map(c => i ? `<td>${c.trim()}</td>` : `<th>${c.trim()}</th>`).join('') + '</tr>').join('') + '</table>'; table = []; };
+  for (let l of lines){
+    l = l.replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>');
+    if (/^\s*\|/.test(l)){ if (/^\s*\|?\s*:?-{3,}/.test(l)) continue; table.push(l.trim()); continue; } else flush();
+    if (/^\s*[-*•]\s+/.test(l)){ if (!inList){ out += '<ul>'; inList = true; } out += '<li>' + l.replace(/^\s*[-*•]\s+/, '') + '</li>'; continue; }
+    if (inList){ out += '</ul>'; inList = false; }
+    if (/^#{1,4}\s/.test(l)) out += '<p><strong>' + l.replace(/^#+\s/, '') + '</strong></p>';
+    else if (l.trim()) out += '<p>' + l + '</p>';
+  }
+  flush(); if (inList) out += '</ul>';
+  return out;
+}
+
+/* ================= WHAT-IF DETECTION ================= */
+function detectScenario(question, sheet){
+  if (!/what if|suppose|if .* had|were to have/i.test(question)) return null;
+  const m = question.match(/(\d+)\s*bikes?/i); if (!m) return null;
+  const q = question.toLowerCase();
+  const row = sheet.find(r => r.station_name && q.includes(r.station_name.toLowerCase()));
+  return row ? {id: String(row.station_id), name: row.station_name, bikes: parseInt(m[1], 10)} : null;
+}
+
+/* ================= AI (through the Worker – no key in this page) ================= */
+let history = [];
+function bump(k, by){ try { const v = (parseFloat(localStorage.getItem(k)) || 0) + by; localStorage.setItem(k, v); return v; } catch(e){ return null; } }
+
+async function askBrain(question, ctx){
+  const system = `You are the Bike Refill Planner, a decision-support assistant for the Head of Operations of a Dublin bike-share scheme (pilot of data-driven van rebalancing at 12 central Dublin Bikes stations).
+Answer ONLY from the DATA below, which code computed at ${ctx.fetchedAt} from the live Dublin Bikes feed, the Open-Meteo rain forecast, the team's Google Sheet and the stored 2025 summary. Never invent or recompute numbers; never change a level or a van allocation the code computed. Code applied the Decision Policy; you explain it in plain English.
+Rules for every answer:
+- Answer only the question asked. Do not add sections that were not asked for, and do not add opinions.
+- Be short and clear for a non-technical manager. For the round plan use a compact table: station, level, bikes now, need_2h, reason, van.
+- Show the numbers used and where each came from, with the time read (e.g. "3 bikes, Dublin Bikes live feed at 08:12; need_2h 9 from 2025 weekday 08:00 profile").
+- If any value is a REHEARSAL value from the Sheet, say so clearly and do not give it a date. If a value is HYPOTHETICAL (what-if), say so and compare with the real plan.
+- Mention every flag (no van this round, stale data, notes that block a visit).
+- For questions about 2025 patterns, answer from big_data and say these are 2025 figures from ${ctx.data.big_data.data}.
+- Out of scope (Policy rule 6): bike repairs, complaints and refunds, prices and memberships, safety incidents, stations outside the pilot, full stations. Say the planner cannot answer, briefly why, and where the question goes (customer service, maintenance or network planning).
+- If the data cannot answer the question, say so honestly. Do not guess.
+- End with: "The planner recommends; a person makes the final decision."
+
+${POLICY}
+
+DATA (JSON):
+${JSON.stringify(ctx.data)}`;
+  const contents = [...history, {role: 'user', parts: [{text: question}]}];
+  if (WORKER_URL.includes('REPLACE')) throw new Error('The AI server (Cloudflare Worker) is not set up yet – the computed plan below still shows the live working.');
+  const r = await fetch(WORKER_URL, {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({system, contents})});
+  let j; try { j = await r.json(); } catch(e){ throw new Error('AI server returned an unreadable answer (HTTP ' + r.status + ')'); }
+  if (!r.ok || j.error) throw new Error('AI server: ' + (j.error || ('HTTP ' + r.status)));
+  history.push({role: 'user', parts: [{text: question}]}, {role: 'model', parts: [{text: j.text}]});
+  if (history.length > 12) history = history.slice(-12);
+  return j;
+}
+
+/* ================= UI ================= */
+async function refresh(question){
+  const live = await loadLive();
+  const plan = computePlan(live, null);
+  renderAll(live, plan); renderHistory(live.summary, live.sheet);
+  let scenarioPlan = null;
+  if (question){ const sc = detectScenario(question, live.sheet); if (sc) scenarioPlan = computePlan(live, sc); }
+  const slim = p => p && ({profile_used: `${p.parts.daytype}${p.parts.holiday ? ' (public holiday)' : ''}, ${p.parts.hour}:00 Dublin time, ${p.parts.date}`, scenario: p.scenario,
+    vans: p.vans, vans_source: p.vansSource, visits_available: p.visits, visits_used: p.visitsUsed, van_plan: p.vanList, refill_order: p.refillOrder,
+    rain_next_2h: p.rain, rain_rule_applied: p.rainApplied, rain_factor: p.rainFactor, next_round_start: p.nextRound,
+    stations: p.stations.map(s => ({station_id: s.id, station: s.name, area: s.area, capacity: s.capacity, bikes_used: s.bikes, bikes_source: s.bikesSource,
+      live_bikes: s.liveBikes, live_docks_free: s.liveDocks, live_last_reported: s.lastReported ? fmtTime(s.lastReported) : null, need_2h_2025: s.need2h, need_2h_used: s.needAdj,
+      p25_2025: s.p25, empty_share_this_hour_2025: s.emptyShareHour, weekday_morning_empty_share_2025: s.histEmptyPeak, level: LABEL[s.level] || s.level,
+      shortfall: s.shortfall, refill_rank: s.rank || null, van: s.van || null, bring_up_to: s.bring ?? null, action: s.action, reasons: s.reasons, flags: s.flags,
+      notes: s.notes, rehearsal_values_used: s.rehearsal, sheet: {depot_minutes: s.depot, refill_size: s.refill}, error: s.error || null}))});
+  const data = {read_at: live.fetchedAt, read_at_dublin: fmtTime(live.now), sources: {live: 'Dublin Bikes GBFS station_status (JCDecaux/DCC, CC BY 4.0)', rain: 'Open-Meteo forecast (CC BY 4.0)', sheet: 'Operations Google Sheet (published CSV)', history: live.summary.meta.source},
+    data_problems: live.errors, round_plan: slim(plan), what_if_plan: slim(scenarioPlan), big_data: bigData(live.summary, live.sheet)};
+  return {fetchedAt: live.fetchedAt, data};
+}
+
+function addTurn(q, html){
+  const d = document.createElement('div');
+  d.innerHTML = `<div class="q">Q: ${esc(q)}</div><div class="answer">${html}</div>`;
+  $('conversation').prepend(d);
+}
+async function onAsk(qText){
+  const q = (qText || $('question').value).trim(); if (!q) return;
+  $('ask').disabled = true; $('status').textContent = 'Reading the Sheet, the live bike feed and the rain forecast…';
+  try {
+    const ctx = await refresh(q);
+    $('status').textContent = 'Asking the AI to explain the computed plan…';
+    const ans = await askBrain(q, ctx);
+    const u = ans.usage || {}, inT = u.promptTokenCount || 0, outT = (u.candidatesTokenCount || 0) + (u.thoughtsTokenCount || 0);
+    const cost = (inT * PRICE_IN + outT * PRICE_OUT) / 1e6;
+    const n = bump('brp_questions', 1), tot = bump('brp_cost_usd', cost);
+    addTurn(q, md(ans.text) + `<p class="small">Model ${esc(ans.model || MODEL_NAME)} · ${inT} input + ${outT} output tokens ≈ $${cost.toFixed(4)} at paid-tier prices (free tier: $0) · questions asked in this browser: ${n ?? '?'} (≈ $${tot != null ? tot.toFixed(3) : '?'}) · data read ${esc(fmtTime(new Date(ctx.fetchedAt)))}</p>`);
+    $('status').textContent = ''; $('question').value = '';
+  } catch(e){
+    $('status').innerHTML = `<span class="err">${esc(e.message)}</span>`;
+  } finally { $('ask').disabled = false; }
+}
+
+document.querySelectorAll('.qbtn').forEach(b => b.addEventListener('click', () => onAsk(b.textContent)));
+$('ask').addEventListener('click', () => onAsk());
+$('refresh').addEventListener('click', async () => { $('status').textContent = 'Loading live data…'; try { await refresh(null); $('status').textContent = ''; } catch(e){ $('status').innerHTML = `<span class="err">${esc(e.message)}</span>`; } });
+$('newChat').addEventListener('click', () => { history = []; $('conversation').innerHTML = ''; });
+$('policyText').textContent = POLICY;
+refresh(null).catch(e => { $('fetchInfo').innerHTML = `<span class="err">${esc(e.message)}</span>`; $('stationCards').innerHTML = `<div class="err">${esc(e.message)}</div>`; });
+</script>
+</body>
+</html>
