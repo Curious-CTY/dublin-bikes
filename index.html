@@ -452,6 +452,7 @@ function detectScenario(question, sheet){
 
 /* ================= AI (through the Worker – no key in this page) ================= */
 let history = [];
+let LAST_PLAN = null;
 function bump(k, by){ try { const v = (parseFloat(localStorage.getItem(k)) || 0) + by; localStorage.setItem(k, v); return v; } catch(e){ return null; } }
 
 async function askBrain(question, ctx){
@@ -482,6 +483,14 @@ ${JSON.stringify(ctx.data)}`;
   return j;
 }
 
+
+function fullPlanTable(plan){
+  if (!plan) return '';
+  const rows = plan.stations.map(s => `<tr><td>${esc(s.name)}</td><td>${s.level ? lvl(s.level) : ''}</td><td>${esc(s.bikes ?? '–')}${s.rehearsal && s.rehearsal.length ? ' <span class="reh">REHEARSAL</span>' : ''}</td><td>${esc(s.needAdj ?? '–')}</td><td>${esc(s.p25 ?? '–')}</td><td>${esc(s.van ? s.van + ' (up to ' + s.bring + ')' : '–')}</td><td class="small">${esc(s.error || (s.reasons || [])[0] || '')}${(s.flags || []).map(f => '<br>⚑ ' + esc(f)).join('')}</td></tr>`).join('');
+  return `<p class="small" style="margin-top:10px"><strong>Full round plan – all ${plan.stations.length} stations (computed by code from the live feed, the Sheet and the 2025 summary; ${plan.visitsUsed}/${plan.visits} van visits used):</strong></p><div class="tablewrap"><table><tr><th>Station</th><th>Level</th><th>Bikes</th><th>need_2h</th><th>p25</th><th>Van</th><th>Reason / flags</th></tr>${rows}</table></div>`;
+}
+const PLAN_Q = /what should we do|this round|today|the plan|round plan|every station|all stations|rebalanc/i;
+
 /* ================= UI ================= */
 async function refresh(question){
   const live = await loadLive();
@@ -497,6 +506,7 @@ async function refresh(question){
       p25_2025: s.p25, empty_share_this_hour_2025: s.emptyShareHour, weekday_morning_empty_share_2025: s.histEmptyPeak, level: LABEL[s.level] || s.level,
       shortfall: s.shortfall, refill_rank: s.rank || null, van: s.van || null, bring_up_to: s.bring ?? null, action: s.action, reasons: s.reasons, flags: s.flags,
       notes: s.notes, rehearsal_values_used: s.rehearsal, sheet: {depot_minutes: s.depot, refill_size: s.refill}, error: s.error || null}))});
+  LAST_PLAN = plan;
   const data = {read_at: live.fetchedAt, read_at_dublin: fmtTime(live.now), sources: {live: 'Dublin Bikes GBFS station_status (JCDecaux/DCC, CC BY 4.0)', rain: 'Open-Meteo forecast (CC BY 4.0)', sheet: 'Operations Google Sheet (published CSV)', history: live.summary.meta.source},
     data_problems: live.errors, round_plan: slim(plan), what_if_plan: slim(scenarioPlan), big_data: bigData(live.summary, live.sheet)};
   return {fetchedAt: live.fetchedAt, data};
@@ -517,7 +527,7 @@ async function onAsk(qText){
     const u = ans.usage || {}, inT = u.promptTokenCount || 0, outT = (u.candidatesTokenCount || 0) + (u.thoughtsTokenCount || 0);
     const cost = (inT * PRICE_IN + outT * PRICE_OUT) / 1e6;
     const n = bump('brp_questions', 1), tot = bump('brp_cost_usd', cost);
-    addTurn(q, md(ans.text) + `<p class="small">Model ${esc(ans.model || MODEL_NAME)} · ${inT} input + ${outT} output tokens ≈ $${cost.toFixed(4)} at paid-tier prices (free tier: $0) · questions asked in this browser: ${n ?? '?'} (≈ $${tot != null ? tot.toFixed(3) : '?'}) · data read ${esc(fmtTime(new Date(ctx.fetchedAt)))}</p>`);
+    addTurn(q, md(ans.text) + (PLAN_Q.test(q) ? fullPlanTable(LAST_PLAN) : '') + `<p class="small">Model ${esc(ans.model || MODEL_NAME)} · ${inT} input + ${outT} output tokens ≈ $${cost.toFixed(4)} at paid-tier prices (free tier: $0) · questions asked in this browser: ${n ?? '?'} (≈ $${tot != null ? tot.toFixed(3) : '?'}) · data read ${esc(fmtTime(new Date(ctx.fetchedAt)))}</p>`);
     $('status').textContent = ''; $('question').value = '';
   } catch(e){
     $('status').innerHTML = `<span class="err">${esc(e.message)}</span>`;
