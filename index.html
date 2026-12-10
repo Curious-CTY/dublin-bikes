@@ -459,7 +459,7 @@ async function askBrain(question, ctx){
 Answer ONLY from the DATA below, which code computed at ${ctx.fetchedAt} from the live Dublin Bikes feed, the Open-Meteo rain forecast, the team's Google Sheet and the stored 2025 summary. Never invent or recompute numbers; never change a level or a van allocation the code computed. Code applied the Decision Policy; you explain it in plain English.
 Rules for every answer:
 - Answer only the question asked. Do not add sections that were not asked for, and do not add opinions.
-- Be short and clear for a non-technical manager. For the round plan use a compact table: station, level, bikes now, need_2h, reason, van.
+- Be short and clear for a non-technical manager. For the round plan use one compact table with EVERY station in round_plan.stations (all rows, including OK stations), columns: station, level, bikes now, need_2h, reason, van; then one line on how the van visits were shared (Rule 5).
 - Show the numbers used and where each came from, with the time read (e.g. "3 bikes, Dublin Bikes live feed at 08:12; need_2h 9 from 2025 weekday 08:00 profile").
 - If any value is a REHEARSAL value from the Sheet, say so clearly and do not give it a date. If a value is HYPOTHETICAL (what-if), say so and compare with the real plan.
 - Mention every flag (no van this round, stale data, notes that block a visit).
