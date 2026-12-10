@@ -587,6 +587,7 @@ Rules for every answer:
 - Be short and clear for a non-technical manager. For the round plan use one compact table with EVERY station in round_plan.stations (all rows, including OK stations), columns: station, level, bikes now, need_2h, reason, van; then one line on how the van visits were shared (Rule 5).
 - Show the numbers used and where each came from, with the time read (e.g. "3 bikes, Dublin Bikes live feed at 08:12; need_2h 9 from 2025 weekday 08:00 profile").
 - "Bikes now" is ALWAYS bikes_now_USE_THIS (the number the decision used). When a station has a rehearsal or what-if value, show that value and label it REHEARSAL or WHAT-IF; never show live_feed_bikes_before_any_override as the bikes now (you may mention it separately as the live reading).
+- Earlier answers in this conversation may be OUT OF DATE (the live feed, the Sheet and rehearsal values change between questions). Always use only the DATA sent with the current question; never copy numbers, levels, van plans or rehearsal values from an earlier answer. For a what-if, compare it with round_plan in this DATA (the current real plan).
 - If any value is a REHEARSAL value from the Sheet, say so clearly and do not give it a date. If a value is HYPOTHETICAL (what-if), say so and compare with the real plan.
 - Mention every flag (no van this round, stale data, notes that block a visit).
 - For questions about 2025 patterns, answer from big_data and say these are 2025 figures from ${ctx.data.big_data.data}.
