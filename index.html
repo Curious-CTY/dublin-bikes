@@ -4,6 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Bike Refill Planner – Dublin Bikes rebalancing decision support</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;600;800;900&family=IBM+Plex+Mono:wght@500;700&display=swap" rel="stylesheet">
 <style>
   :root{--ink:#1d2733;--muted:#5b6b7c;--line:#d8e0e8;--bg:#f5f8fb;--card:#fff;--blue:#1f5f9e;
         --ok:#2e7d32;--watch:#b26a00;--refill:#c62828;--flag:#6a1b9a}
@@ -61,9 +63,130 @@
   .pill.rainp{background:#e0f2f1;color:#00695c}
   .vans{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px;margin-top:12px}
   .van{background:#f7fafc;border:1px solid var(--line);border-radius:12px;padding:10px 12px;font-size:.88rem}
+  /* ===== view switch ===== */
+  body.view-poster #classicView{display:none} body.view-classic #posterView{display:none}
+  .viewswitch{position:fixed;right:14px;bottom:14px;z-index:50;display:flex;border:3px solid #111;background:#fff;font-family:Archivo,system-ui,sans-serif;box-shadow:4px 4px 0 #111}
+  .viewswitch button{margin:0;border-radius:0;border:0;background:#fff;color:#111;font-weight:800;font-size:13px;padding:10px 14px;text-transform:uppercase;cursor:pointer;min-height:44px}
+  .viewswitch button.on{background:#111;color:#EFEBE0}
+  /* ===== poster view ===== */
+  #posterView{min-height:100vh;background:#EFEBE0;color:#111;font-family:Archivo,system-ui,sans-serif}
+  #posterView .mono{font-family:'IBM Plex Mono',ui-monospace,monospace}
+  .p-top{background:#111;color:#EFEBE0}
+  .p-wrap{max-width:1360px;margin:0 auto;padding:0 24px 80px;box-sizing:border-box}
+  .p-topin{max-width:1360px;margin:0 auto;padding:14px 24px;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px}
+  .p-brand{display:flex;align-items:center;gap:12px;font-weight:900;font-size:22px;text-transform:uppercase}
+  .p-live{display:flex;flex-wrap:wrap;gap:18px;font-size:13px}
+  .p-strip{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));border:3px solid #111;border-top:0}
+  .p-tile{padding:14px 16px;border-right:3px solid #111;display:flex;align-items:center;gap:12px}
+  .p-tile:last-child{border-right:0}
+  .p-num{font-weight:700;font-size:46px;line-height:1}
+  .p-lab{font-weight:800;font-size:13px;text-transform:uppercase;margin-top:4px}
+  .p-h1{margin:28px 0 22px;font-weight:900;font-size:64px;line-height:.95;letter-spacing:-2px;text-transform:uppercase}
+  .p-h1 span{background:#111;color:#FF4A1C;padding:0 10px}
+  .p-box{border:3px solid #111;background:#F7F4EC}
+  .p-row{display:flex;flex-wrap:wrap}
+  .p-map{flex:999 1 600px;min-width:0;border-right:3px solid #111}
+  .p-mapin{position:relative;width:100%;aspect-ratio:820/520;overflow:hidden}
+  .p-mapin svg{position:absolute;inset:0;width:100%;height:100%}
+  .p-mk{position:absolute;transform:translate(-50%,-50%);width:40px;height:40px;border:3px solid #111;margin:0;padding:0;border-radius:0;font-family:'IBM Plex Mono',monospace;font-weight:700;font-size:16px;cursor:pointer}
+  .p-mk.sel{box-shadow:0 0 0 5px #EFEBE0,0 0 0 9px #111}
+  @keyframes pring{0%{outline-offset:2px;outline-color:rgba(255,74,28,.9)}100%{outline-offset:14px;outline-color:rgba(255,74,28,0)}}
+  .p-pulse{outline:3px solid #FF4A1C;animation:pring 1.6s ease-out infinite}
+  .p-van{position:absolute;transform:translate(-50%,-50%);width:46px;height:30px;border:3px solid #111;display:flex;align-items:center;justify-content:center}
+  @media (prefers-reduced-motion:reduce){.p-pulse,.p-van{animation:none!important}}
+  .p-legend{display:flex;flex-wrap:wrap;gap:16px;padding:10px 14px;border-top:3px solid #111;font-weight:800;font-size:12px;text-transform:uppercase}
+  .p-legend i{display:inline-block;width:14px;height:14px;border:2px solid #111;vertical-align:-2px;margin-right:6px}
+  .p-side{flex:1 1 360px;min-width:0;display:flex;flex-direction:column}
+  .p-sel{padding:18px 20px;border-bottom:3px solid #111}
+  .p-stamp{display:inline-block;margin-top:10px;border:3px solid currentColor;padding:3px 10px;font-weight:900;font-size:15px;text-transform:uppercase}
+  .p-three{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));border-bottom:3px solid #111}
+  .p-three>div{padding:14px 16px;border-right:3px solid #111}.p-three>div:last-child{border-right:0}
+  .p-bar{display:flex;align-items:center;gap:10px;font-size:13px}
+  .p-bar .tr{flex:1;height:16px;border:2px solid #111}.p-bar .tr div{height:100%}
+  .p-tickets{display:flex;flex-wrap:wrap;gap:20px;margin-top:20px}
+  .p-ticket{flex:1 1 300px;border:3px solid #111}
+  .p-ticket .hd{padding:14px 18px;border-bottom:3px dashed currentColor;display:flex;justify-content:space-between;align-items:center;gap:8px}
+  .p-ticket .hd b{font-weight:900;font-size:22px;text-transform:uppercase}
+  .p-ticket .bd{padding:12px 18px;display:flex;flex-direction:column;gap:8px;font-weight:600}
+  .p-ticket .ln{display:flex;justify-content:space-between;gap:8px}
+  .p-ask{padding:14px 18px;border-bottom:3px solid #111;display:flex;flex-wrap:wrap;gap:12px;align-items:center}
+  .p-ask input{flex:1 1 260px;min-width:0;height:48px;box-sizing:border-box;padding:0 14px;border:3px solid #111;background:#fff;font:inherit;font-size:15px;border-radius:0}
+  .p-btn{height:48px;padding:0 22px;border:3px solid #111;background:#FF4A1C;color:#111;font:inherit;font-weight:900;font-size:15px;text-transform:uppercase;cursor:pointer;border-radius:0;margin:0}
+  .p-chip{min-height:40px;padding:0 14px;border:2px solid #111;background:transparent;color:#111;font:inherit;font-weight:600;font-size:13px;cursor:pointer;border-radius:0;margin:0}
+  #pConversation .answer{background:#fff;border:3px solid #111;border-left:10px solid #FF4A1C;border-radius:0}
+  #pConversation{padding:0 18px 14px}
+  .p-t{border-collapse:separate;border-spacing:0;width:100%;font-size:14px}
+  .p-t th,.p-t td{border-bottom:2px solid #111;padding:10px 12px;text-align:left;vertical-align:top}
+  .p-t thead th{background:#111;color:#EFEBE0;position:static}
+  .p-t tbody tr:last-child td,.p-t tbody tr:last-child th{border-bottom:0}
+  .p-chipl{border:2px solid #111;padding:1px 8px;font-weight:800;white-space:nowrap}
+  .p-tabs{display:flex;flex-wrap:wrap;border-bottom:3px solid #111}
+  .p-tabs button{flex:1 1 180px;min-height:52px;margin:0;border:0;border-right:3px solid #111;border-radius:0;background:transparent;color:#111;font:inherit;font-weight:900;font-size:15px;text-transform:uppercase;cursor:pointer}
+  .p-tabs button:last-child{border-right:0}.p-tabs button.on{background:#111;color:#EFEBE0}
+  .p-grid4{display:grid;grid-template-columns:repeat(4,minmax(0,1fr))}.p-grid4>div{padding:18px;border-right:3px solid #111}.p-grid4>div:last-child{border-right:0}
+  .p-grid3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}.p-grid3>div{padding:18px;border-right:3px solid #111;border-bottom:3px solid #111;display:flex;gap:14px}
+  .p-months{display:flex;align-items:flex-end;gap:6px;height:160px;margin-top:14px;border-bottom:3px solid #111}
+  .p-months div{flex:1}
+  .p-foot{margin-top:20px;display:flex;flex-wrap:wrap;justify-content:space-between;gap:12px;font-size:12px;border-top:3px solid #111;padding-top:12px}
+  .p-flag{color:#6a1b9a;font-weight:700}
+  @media (max-width:800px){.p-strip{grid-template-columns:repeat(2,minmax(0,1fr))}.p-tile{border-bottom:3px solid #111}.p-h1{font-size:40px}.p-map{border-right:0;border-bottom:3px solid #111}.p-grid4,.p-grid3{grid-template-columns:1fr}}
 </style>
 </head>
-<body>
+<body class="view-poster">
+<div class="viewswitch" role="group" aria-label="Choose the look">
+  <button type="button" id="vPoster">Poster look</button><button type="button" id="vClassic">Classic look</button>
+</div>
+
+<div id="posterView">
+  <div class="p-top"><div class="p-topin">
+    <div class="p-brand"><svg width="38" height="38" viewBox="0 0 24 24" fill="none" stroke="#FF4A1C" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="5.5" cy="17" r="3.5"></circle><circle cx="18.5" cy="17" r="3.5"></circle><path d="M5.5 17l4-8h6l3 8M9.5 9L8 6H6M15.5 9l-2 8"></path></svg>Bike Refill Planner</div>
+    <div class="p-live mono" id="pLive">LOADING LIVE DATA…</div>
+  </div></div>
+  <div class="p-wrap">
+    <section class="p-strip" id="pStrip"></section>
+    <div id="pReh"></div>
+    <h1 class="p-h1" id="pH1">Reading live data…</h1>
+    <div class="p-box p-row">
+      <div class="p-map">
+        <div class="p-mapin" id="pMap"></div>
+        <div class="p-legend"><span><i style="background:#FF4A1C"></i>Refill now</span><span><i style="background:#FFD23F"></i>Watch</span><span><i style="background:#2F5BFF"></i>OK</span><span><i style="background:#fff;border-color:#999"></i>Not rated</span><span style="font-weight:600;text-transform:none">Number = bikes now · tap a station · map not to scale for depot</span></div>
+      </div>
+      <aside class="p-side" id="pSide"></aside>
+    </div>
+    <div class="p-tickets" id="pTickets"></div>
+    <section class="p-box" style="margin-top:20px">
+      <div class="p-ask">
+        <label for="pQuestion" style="font-weight:900;font-size:20px;text-transform:uppercase">Ask</label>
+        <input id="pQuestion" type="text" placeholder="e.g. Why is this station first?">
+        <button type="button" class="p-btn" id="pAsk">Ask</button>
+      </div>
+      <div style="padding:12px 18px;display:flex;flex-wrap:wrap;gap:8px">
+        <button type="button" class="p-chip pq">What should we do this round?</button>
+        <button type="button" class="p-chip pq">Why is Mountjoy Square East at that level?</button>
+        <button type="button" class="p-chip pq">What if Hardwicke Street had 15 bikes?</button>
+        <button type="button" class="p-chip pq">Which pilot station had the most empty episodes in 2025, and is it rising?</button>
+        <button type="button" class="p-chip pq">How does rain change bike use?</button>
+        <button type="button" class="p-chip pq">Can I get a refund for a broken bike?</button>
+        <button type="button" class="p-chip" id="pNewChat">New conversation</button>
+      </div>
+      <div class="status" id="pStatus" style="padding:0 18px 10px"></div>
+      <div id="pConversation"></div>
+    </section>
+    <section class="p-box" style="margin-top:20px">
+      <div style="padding:14px 18px;border-bottom:3px solid #111;display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px"><span style="font-weight:900;font-size:20px;text-transform:uppercase">All stations</span><span class="mono" style="font-size:13px;font-weight:700" id="pTableTime">COMPUTED BY CODE</span></div>
+      <div style="overflow-x:auto"><table class="p-t" id="pTable"></table></div>
+    </section>
+    <section class="p-box" style="margin-top:20px">
+      <div class="p-tabs" role="tablist">
+        <button type="button" role="tab" class="on" data-ptab="work">Show the working</button><button type="button" role="tab" data-ptab="hist">2025 patterns</button><button type="button" role="tab" data-ptab="policy">Policy</button>
+      </div>
+      <div id="pTabWork"></div><div id="pTabHist" hidden></div><div id="pTabPolicy" hidden></div>
+    </section>
+    <footer class="p-foot"><span style="font-weight:800">AI CAN MAKE MISTAKES; A PERSON MAKES THE FINAL DECISION.</span><span>Bike data: Dublin City Council / JCDecaux, CC BY 4.0 · Weather: Open-Meteo.com, CC BY 4.0 · Sheet values (depot minutes, refill size, notes, depot location) are fictional</span></footer>
+  </div>
+</div>
+
+<div id="classicView">
 <header>
   <div class="logo">🚲</div>
   <div><h1>Bike Refill Planner</h1>
@@ -134,6 +257,7 @@
   </ul>
 </section>
 </main>
+</div><!-- /classicView -->
 
 <script>
 /* ================= CONFIGURATION (no secrets here – the AI key lives only in the Cloudflare Worker) ================= */
@@ -491,11 +615,138 @@ function fullPlanTable(plan){
 }
 const PLAN_Q = /what should we do|this round|today|the plan|round plan|every station|all stations|rebalanc/i;
 
+
+/* ================= POSTER VIEW (same live data and plan as the classic view) ================= */
+const PC = {Refill: ['#FF4A1C', '#111'], Watch: ['#FFD23F', '#111'], OK: ['#2F5BFF', '#FFFFFF'], Unknown: ['#FFFFFF', '#111']};
+const MAPBOX = {la0: 53.3385, la1: 53.3615, lo0: -6.287, lo1: -6.243, W: 820, H: 520};
+const DEPOT = {x: 578, y: 260};   // fictional depot location (operations value, not from data)
+let P_LAST = null, PSEL = null;
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+function mapXY(lat, lon){
+  return {x: clamp((lon - MAPBOX.lo0) / (MAPBOX.lo1 - MAPBOX.lo0) * MAPBOX.W, 20, MAPBOX.W - 20),
+          y: clamp((MAPBOX.la1 - lat) / (MAPBOX.la1 - MAPBOX.la0) * MAPBOX.H, 20, MAPBOX.H - 20)};
+}
+const ppct = (v, tot) => (v / tot * 100).toFixed(2) + '%';
+const VAN_SVG = '<svg width="26" height="18" viewBox="0 0 24 16" fill="none" stroke="#111" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M2 3h12v8H2zM14 6h4l3 3v2h-7"></path><circle cx="6" cy="13" r="1.6"></circle><circle cx="17" cy="13" r="1.6"></circle></svg>';
+const VAN_COL = ['#FFD23F', '#FFFFFF', '#3DDC84', '#F7F4EC'];
+
+function renderPoster(live, plan){
+  P_LAST = {live, plan};
+  const S = live.summary, st = plan.stations;
+  const n = l => st.filter(s => s.level === l).length;
+  const refill = st.filter(s => s.level === 'Refill'), reached = refill.filter(s => s.van).length;
+  const rainTxt = plan.rain && plan.rain.maxmm != null ? plan.rain.maxmm + 'mm' : '?';
+  $('pLive').innerHTML = `<span style="display:inline-flex;align-items:center;gap:8px"><span style="width:10px;height:10px;background:${live.errors.length ? '#FF4A1C' : '#3DDC84'}"></span>LIVE ${esc(fmtTime(live.now)).toUpperCase()}</span><span>${plan.parts.daytype.toUpperCase()}${plan.parts.holiday ? ' (HOLIDAY)' : ''} PROFILE · ${String(plan.parts.hour).padStart(2, '0')}:00</span><span>${plan.nextRound != null ? 'NEXT ROUND ' + plan.nextRound + ':00' : 'NO MORE ROUNDS TODAY'}</span>`;
+  const tile = (num, lab, bg, fg, icon) => `<div class="p-tile" style="background:${bg};color:${fg}">${icon || ''}<div><div class="p-num mono">${num}</div><div class="p-lab">${lab}</div></div></div>`;
+  const vanIcon = '<svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="#111" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 6h12v9H2zM14 9h4l3 3v3h-7"></path><circle cx="6" cy="17" r="2"></circle><circle cx="17" cy="17" r="2"></circle></svg>';
+  const rainIcon = '<svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="#111" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17 16a4 4 0 0 0 0-8 6 6 0 0 0-11.5 2A3.5 3.5 0 0 0 6 16z"></path><path d="M8 19v2M12 19v2M16 19v2"></path></svg>';
+  $('pStrip').innerHTML = tile(n('Refill'), 'Refill now', '#FF4A1C', '#111') + tile(n('Watch'), 'Watch', '#FFD23F', '#111') + tile(n('OK'), 'OK', '#2F5BFF', '#fff')
+    + tile(`${plan.visitsUsed}/${plan.visits}`, `Van visits (${plan.vans} vans)`, '#F7F4EC', '#111', vanIcon) + tile(rainTxt, 'Rain next 2 h' + (plan.rainApplied ? ' · rule on' : ''), '#F7F4EC', '#111', rainIcon);
+  const reh = st.filter(s => s.rehearsal && s.rehearsal.length).map(s => s.name + ': ' + s.rehearsal.join(', '));
+  if (plan.vansSource.startsWith('REHEARSAL')) reh.push(plan.vansSource);
+  $('pReh').innerHTML = reh.length ? `<div style="margin-top:14px;border:3px solid #111;background:#FFD23F;padding:10px 16px;font-weight:800">🧪 REHEARSAL VALUES IN USE — ${esc(reh.join(' · '))}</div>` : '';
+  $('pH1').innerHTML = refill.length
+    ? `${refill.length} need${refill.length === 1 ? 's' : ''} bikes.<br><span>${reached === refill.length ? 'Vans reach all ' + reached + '.' : 'Vans reach ' + reached + '.'}</span>`
+    : `No refills needed.<br><span>${n('Watch')} to watch.</span>`;
+
+  // map
+  const pos = {};
+  for (const s of st){ const h = S.stations[s.id]; if (h) pos[s.id] = mapXY(h.lat, h.lon); }
+  let svg = `<svg viewBox="0 0 ${MAPBOX.W} ${MAPBOX.H}" preserveAspectRatio="none" aria-hidden="true">
+    <path d="M0 350 C160 348 230 346 300 344 S440 334 480 332 S620 325 680 322 S780 318 820 316" fill="none" stroke="#2F5BFF" stroke-width="22"></path>
+    <g fill="none" stroke="#CFC8B6" stroke-width="10"><path d="M494 0 L494 330"></path><path d="M0 300 L820 290"></path><path d="M494 120 L260 0"></path><path d="M0 410 L820 400"></path><path d="M300 344 L300 520"></path></g>`;
+  let vanCss = '', vans = '';
+  plan.vanList.forEach((v, i) => {
+    const pts = [DEPOT, ...v.stops.map(x => pos[x.id]).filter(Boolean)];
+    if (pts.length > 1) svg += `<polyline points="${pts.map(p => p.x + ',' + p.y).join(' ')}" fill="none" stroke="#111" stroke-width="6"${i % 2 ? ' stroke-dasharray="14 8"' : ''}></polyline>`;
+    const P = p => `left:${ppct(p.x, MAPBOX.W)};top:${ppct(p.y, MAPBOX.H)}`;
+    let kf;
+    if (pts.length === 1) kf = `0%,100%{${P({x: DEPOT.x + (i ? 30 : -30), y: DEPOT.y + 34})}}`;
+    else if (pts.length === 2) kf = `0%{${P(pts[0])}}70%,100%{${P(pts[1])}}`;
+    else kf = `0%{${P(pts[0])}}35%,50%{${P(pts[1])}}85%,100%{${P(pts[2])}}`;
+    vanCss += `@keyframes pvan${i}{${kf}}.pvan${i}{animation:pvan${i} 9s ease-in-out infinite ${i * 0.6}s}`;
+    vans += `<div class="p-van pvan${i}" style="background:${VAN_COL[i % VAN_COL.length]};${pts.length === 1 ? P({x: DEPOT.x + (i ? 30 : -30), y: DEPOT.y + 34}) : P(pts[0])}" title="${esc(v.van)}">${VAN_SVG}</div>`;
+  });
+  svg += `<rect x="${DEPOT.x - 16}" y="${DEPOT.y - 16}" width="32" height="32" fill="#111"></rect><path d="M${DEPOT.x - 8} ${DEPOT.y}h16M${DEPOT.x} ${DEPOT.y - 8}v16" stroke="#EFEBE0" stroke-width="3"></path></svg>`;
+  if (!PSEL || !st.some(s => s.id === PSEL)) PSEL = (refill.find(s => s.rank === 1) || st[0] || {}).id;
+  let marks = '';
+  for (const s of st){
+    const p = pos[s.id]; if (!p) continue;
+    const [bg, fg] = PC[s.level] || PC.Unknown;
+    marks += `<button type="button" class="p-mk${s.level === 'Refill' ? ' p-pulse' : ''}${s.id === PSEL ? ' sel' : ''}" data-sid="${esc(s.id)}" style="left:${ppct(p.x, MAPBOX.W)};top:${ppct(p.y, MAPBOX.H)};background:${bg};color:${fg}" aria-label="${esc(s.name)}, ${esc(s.bikes ?? '?')} bikes, ${esc(LABEL[s.level] || s.level)}" title="${esc(s.name)}">${esc(s.bikes ?? '?')}</button>`;
+  }
+  $('pMap').innerHTML = `<style>${vanCss}</style>` + svg
+    + `<div style="position:absolute;left:2%;top:58%;font-weight:900;font-size:13px;letter-spacing:3px;color:#2F5BFF">RIVER LIFFEY</div>`
+    + `<div class="mono" style="position:absolute;left:${ppct(DEPOT.x + 22, MAPBOX.W)};top:${ppct(DEPOT.y - 30, MAPBOX.H)};font-weight:700;font-size:12px;background:#111;color:#EFEBE0;padding:2px 6px">DEPOT</div>`
+    + marks + vans;
+  document.querySelectorAll('#pMap .p-mk').forEach(b => b.addEventListener('click', () => { PSEL = b.getAttribute('data-sid'); renderPoster(P_LAST.live, P_LAST.plan); }));
+  renderPosterSide(live, plan);
+
+  // tickets
+  let tk = plan.vanList.map((v, i) => `<div class="p-ticket" style="background:${VAN_COL[i % VAN_COL.length]}"><div class="hd"><b>${esc(v.van)}</b><span class="mono" style="font-weight:700">${v.stops.length}/${VISITS_PER_VAN} STOPS</span></div><div class="bd">${v.stops.length ? v.stops.map((x, k) => `<div class="ln"><span>${k + 1}. ${esc(x.station)}${x.level === 'Watch' ? ' (watch)' : ''}</span><span class="mono" style="font-weight:700">+${x.bring}</span></div>`).join('') : '<div>No visit needed this round</div>'}</div></div>`).join('');
+  const waiting = st.filter(s => s.level === 'Refill' && !s.van);
+  if (waiting.length) tk += `<div class="p-ticket" style="background:#111;color:#EFEBE0"><div class="hd"><b style="color:#FF4A1C">No van yet</b><span class="mono" style="font-weight:700">NEXT ROUND</span></div><div class="bd">${waiting.map(s => `<div class="ln"><span>${esc(s.name)}</span><span class="mono">${s.blocked ? 'note: no visits' : s.bikes === 0 ? '0 bikes' : 'short ' + s.shortfall}</span></div>`).join('')}</div></div>`;
+  if (plan.vans === 0) tk += `<div class="p-ticket" style="background:#FF4A1C"><div class="hd"><b>No vans</b></div><div class="bd">${esc(plan.vansSource)}</div></div>`;
+  $('pTickets').innerHTML = tk;
+
+  // table
+  $('pTableTime').textContent = 'COMPUTED BY CODE · ' + fmtTime(live.now).toUpperCase();
+  $('pTable').innerHTML = `<thead><tr><th scope="col" style="width:26%">Station</th><th scope="col" style="width:12%">Level</th><th scope="col" style="width:8%;text-align:right">Bikes</th><th scope="col" style="width:8%;text-align:right">Need</th><th scope="col" style="width:7%;text-align:right">p25</th><th scope="col" style="width:13%">Van</th><th scope="col" style="width:26%">Why</th></tr></thead><tbody>`
+    + st.map(s => { const [bg, fg] = PC[s.level] || PC.Unknown; return `<tr><th scope="row">${esc(s.name)}</th><td><span class="p-chipl" style="background:${bg};color:${fg}">${esc((LABEL[s.level] || s.level).toUpperCase())}</span></td><td class="mono" style="text-align:right">${esc(s.bikes ?? '–')}${s.rehearsal && s.rehearsal.length ? ' <span class="reh">REH</span>' : ''}</td><td class="mono" style="text-align:right">${esc(s.needAdj ?? '–')}</td><td class="mono" style="text-align:right">${esc(s.p25 ?? '–')}</td><td>${s.van ? esc(s.van) + ' · +' + esc(s.bring) : '–'}</td><td style="font-size:13px">${esc(s.error || (s.reasons || [])[0] || '')}${(s.flags || []).map(f => `<br><span class="p-flag">⚑ ${esc(f)}</span>`).join('')}</td></tr>`; }).join('') + '</tbody>';
+
+  // tabs
+  const icon = d => `<svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="#111" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
+  const okG = Object.keys(live.status).length;
+  $('pTabWork').innerHTML = `<div class="p-grid4">
+    <div>${icon('<path d="M5 12a7 7 0 0 1 14 0M8.5 12a3.5 3.5 0 0 1 7 0"></path><circle cx="12" cy="12" r="1.2"></circle><path d="M12 13v8"></path>')}<div style="font-weight:900;text-transform:uppercase;margin-top:8px">Live bikes</div><div style="font-size:13px;margin-top:4px">Dublin Bikes GBFS station_status · about every minute · Dublin City Council / JCDecaux, CC BY 4.0</div><div class="mono" style="font-weight:700;margin-top:8px">${okG ? okG + ' STATIONS · FEED ' + esc(fmtTime(live.gbfsTime)).toUpperCase() : 'NOT READ'}</div></div>
+    <div>${icon('<path d="M17 16a4 4 0 0 0 0-8 6 6 0 0 0-11.5 2A3.5 3.5 0 0 0 6 16z"></path><path d="M8 19v2M12 19v2M16 19v2"></path>')}<div style="font-weight:900;text-transform:uppercase;margin-top:8px">Rain</div><div style="font-size:13px;margin-top:4px">Open-Meteo forecast, hourly precipitation, Dublin 53.35N 6.26W · CC BY 4.0</div><div class="mono" style="font-weight:700;margin-top:8px">${esc(rainTxt.toUpperCase())} · RULE ${plan.rainApplied ? 'ON ×' + plan.rainFactor : 'OFF'}</div></div>
+    <div>${icon('<rect x="3" y="4" width="18" height="16"></rect><path d="M3 10h18M3 15h18M9 4v16"></path>')}<div style="font-weight:900;text-transform:uppercase;margin-top:8px">Operations Sheet</div><div style="font-size:13px;margin-top:4px">Google Sheet, published CSV, read at each question · values fictional</div><div class="mono" style="font-weight:700;margin-top:8px">${live.sheet.length} ROWS · ${plan.vans} VANS · ${plan.visits} VISITS</div></div>
+    <div>${icon('<ellipse cx="12" cy="6" rx="8" ry="3"></ellipse><path d="M4 6v12c0 1.7 3.6 3 8 3s8-1.3 8-3V6M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3"></path>')}<div style="font-weight:900;text-transform:uppercase;margin-top:8px">2025 history</div><div style="font-size:13px;margin-top:4px">Dublin Bikes Historical Station Data (DCC / Smart Dublin, CC BY 4.0), summarised once into summary.json</div><div class="mono" style="font-weight:700;margin-top:8px">${S.meta.rows_in_files.toLocaleString('en-IE')} ROWS</div></div>
+  </div>${live.errors.length ? `<div class="err" style="padding:0 18px 14px">${live.errors.map(esc).join('<br>')}</div>` : ''}<div style="padding:0 18px 14px;font-size:13px">Full numbers for every station are in the table above; the classic look also shows the complete working table.</div>`;
+  const ep = S.citywide.episodes_by_month, mx = Math.max(...ep), mi = ep.indexOf(mx), lo = Math.min(...ep);
+  const i3 = (S.insights.find(x => x.id === 'I3') || {}).answer || '';
+  const hid = (i3.match(/([\d.]+)×/) || [])[1];
+  $('pTabHist').innerHTML = `<div class="p-row"><div style="flex:2 1 420px;padding:18px;border-right:3px solid #111"><div style="font-weight:900;text-transform:uppercase">Empty episodes per month, all stations, 2025</div>
+    <div class="p-months">${ep.map((v, i) => `<div title="${v}" style="height:${(v / mx * 100).toFixed(1)}%;background:${i === mi ? '#FF4A1C' : '#111'}"></div>`).join('')}</div>
+    <div class="mono" style="display:flex;gap:6px;margin-top:6px;font-size:12px;font-weight:700">${'JFMAMJJASOND'.split('').map(l => `<span style="flex:1;text-align:center">${l}</span>`).join('')}</div>
+    <div style="font-size:13px;margin-top:8px">Peak ${mx.toLocaleString('en-IE')} · low ${lo.toLocaleString('en-IE')} · episode = ${esc(S.meta.definitions.empty_episode)}</div></div>
+    <div style="flex:1 1 220px;padding:18px;border-right:3px solid #111;background:#2F5BFF;color:#fff"><div class="p-num mono" style="font-size:52px">${((S.rain.matched_ratio - 1) * 100).toFixed(1)}%</div><div class="p-lab">Bike moves in rain</div><div style="font-size:13px;margin-top:6px">Wet vs dry hours of the same month, day type and hour (raw ${((S.rain.raw_ratio - 1) * 100).toFixed(1)}%)</div></div>
+    <div style="flex:1 1 220px;padding:18px;background:#FF4A1C"><div class="p-num mono" style="font-size:52px">${hid ? hid + '×' : '–'}</div><div class="p-lab">Hidden demand</div><div style="font-size:13px;margin-top:6px">The busiest stations drain this much faster when they start well stocked (2-hour busy-day drain)</div></div></div>`;
+  const rules = [['Who decides', 'Head of Operations approves the pilot by 15 Jan 2027. Shift supervisor calls each round.'], ['Thresholds', 'Refill if bikes < need_2h or 0. Watch if ≤ p25. Both from 2025.'], ['Live sources', 'Live bikes each question. Rain ≥ 0.5 mm cuts need by the 2025 rain factor.'], ['Sheet & notes', 'Rehearsal columns override bikes or vans. "Closed" blocks a visit; "event" raises a level.'], ['Sharing vans', '4 visits, one per station. Biggest shortfall first, then 2025 empty share, then nearest.'], ['Not covered', 'Repairs, refunds, prices, safety, full stations → the right team.']];
+  $('pTabPolicy').innerHTML = `<div class="p-grid3">${rules.map((r, i) => `<div><div class="p-num mono" style="font-size:40px;color:#FF4A1C">${i + 1}</div><div><div style="font-weight:900;text-transform:uppercase">${esc(r[0])}</div><div style="font-size:13px;line-height:1.45;margin-top:4px">${esc(r[1])}</div></div></div>`).join('')}</div><details style="padding:14px 18px"><summary style="font-weight:800">Full policy text</summary><pre style="white-space:pre-wrap;font-family:inherit;font-size:13px">${esc(POLICY)}</pre></details>`;
+}
+
+function renderPosterSide(live, plan){
+  const s = plan.stations.find(x => x.id === PSEL); if (!s){ $('pSide').innerHTML = ''; return; }
+  const h = live.summary.stations[s.id] || {};
+  const [bg, fg] = PC[s.level] || PC.Unknown;
+  const m = h.episodes_by_month || [], h1 = m.slice(0, 6).reduce((a, b) => a + b, 0), h2 = m.slice(6).reduce((a, b) => a + b, 0);
+  const mx = Math.max(1, ...plan.stations.map(x => { const e = (live.summary.stations[x.id] || {}).episodes_by_month || []; return Math.max(e.slice(0, 6).reduce((a, b) => a + b, 0), e.slice(6).reduce((a, b) => a + b, 0)); }));
+  const bar = (lab, val, w, col) => `<div class="p-bar"><span style="width:130px">${lab}</span><div class="tr"><div style="width:${w};background:${col}"></div></div><span class="mono" style="font-weight:700;width:52px;text-align:right">${val}</span></div>`;
+  $('pSide').innerHTML = `<div class="p-sel" style="background:${bg};color:${fg}"><div class="mono" style="font-weight:700;font-size:12px">STATION #${esc(s.id)} · ${esc((s.area || '').toUpperCase())} · ${esc(s.capacity ?? '?')} DOCKS</div><div style="font-weight:900;font-size:26px;line-height:1.05;text-transform:uppercase;margin-top:4px">${esc(s.name)}</div><div class="p-stamp">${esc(LABEL[s.level] || s.level)}</div>${s.rehearsal && s.rehearsal.length ? ' <span class="p-stamp" style="background:#FFD23F;color:#111">Rehearsal</span>' : ''}</div>
+    <div class="p-three"><div><div class="p-num mono" style="font-size:36px">${esc(s.bikes ?? '–')}</div><div class="p-lab">Bikes now</div></div><div><div class="p-num mono" style="font-size:36px">${esc(s.needAdj ?? '–')}</div><div class="p-lab">Need 2 h</div></div><div><div class="p-num mono" style="font-size:36px">${esc(s.p25 ?? '–')}</div><div class="p-lab">Low line p25</div></div></div>
+    <div style="padding:14px 20px;border-bottom:3px solid #111;display:flex;align-items:center;gap:12px">${VAN_SVG.replace('width="26" height="18"', 'width="34" height="24"')}<div style="font-weight:800;font-size:16px">${esc(s.action || '')}</div></div>
+    <div style="padding:14px 20px;border-bottom:3px solid #111;font-size:14px;line-height:1.45">${(s.reasons || []).map(esc).join('<br>') || esc(s.error || '')}${(s.flags || []).map(f => `<br><span class="p-flag">⚑ ${esc(f)}</span>`).join('')}${s.notes ? `<br><span style="font-size:13px">📝 ${esc(s.notes)}</span>` : ''}</div>
+    <div style="padding:14px 20px;display:flex;flex-direction:column;gap:10px"><div style="font-weight:900;font-size:13px;text-transform:uppercase">This station in 2025</div>
+      ${bar('Empty, weekday 7–10', h.empty_share_wkday_peak != null ? Math.round(h.empty_share_wkday_peak * 100) + '%' : '–', (h.empty_share_wkday_peak || 0) * 100 + '%', '#111')}
+      ${bar('Episodes Jan–Jun', h1, (h1 / mx * 100).toFixed(0) + '%', '#CFC8B6')}
+      ${bar('Episodes Jul–Dec', h2, (h2 / mx * 100).toFixed(0) + '%', '#FF4A1C')}</div>`;
+}
+
+/* ================= VIEW SWITCH ================= */
+function setView(v){
+  if (!document.body) return;
+  document.body.classList.remove('view-poster', 'view-classic'); document.body.classList.add('view-' + v);
+  $('vPoster').classList.toggle('on', v === 'poster'); $('vClassic').classList.toggle('on', v === 'classic');
+  try { localStorage.setItem('brp_view', v); } catch(e){}
+}
+
 /* ================= UI ================= */
 async function refresh(question){
   const live = await loadLive();
   const plan = computePlan(live, null);
   renderAll(live, plan); renderHistory(live.summary, live.sheet);
+  try { renderPoster(live, plan); } catch(e){ console.error('poster view', e); }
   let scenarioPlan = null;
   if (question){ const sc = detectScenario(question, live.sheet); if (sc) scenarioPlan = computePlan(live, sc); }
   const slim = p => p && ({profile_used: `${p.parts.daytype}${p.parts.holiday ? ' (public holiday)' : ''}, ${p.parts.hour}:00 Dublin time, ${p.parts.date}`, scenario: p.scenario,
@@ -516,28 +767,40 @@ function addTurn(q, html){
   const d = document.createElement('div');
   d.innerHTML = `<div class="q">Q: ${esc(q)}</div><div class="answer">${html}</div>`;
   $('conversation').prepend(d);
+  const d2 = document.createElement('div'); d2.innerHTML = d.innerHTML; $('pConversation').prepend(d2);
 }
+function setStatus(html){ $('status').innerHTML = html; $('pStatus').innerHTML = html; }
 async function onAsk(qText){
-  const q = (qText || $('question').value).trim(); if (!q) return;
-  $('ask').disabled = true; $('status').textContent = 'Reading the Sheet, the live bike feed and the rain forecast…';
+  const q = (qText || $('question').value || $('pQuestion').value).trim(); if (!q) return;
+  $('ask').disabled = true; $('pAsk').disabled = true; setStatus('Reading the Sheet, the live bike feed and the rain forecast…');
   try {
     const ctx = await refresh(q);
-    $('status').textContent = 'Asking the AI to explain the computed plan…';
+    setStatus('Asking the AI to explain the computed plan…');
     const ans = await askBrain(q, ctx);
     const u = ans.usage || {}, inT = u.promptTokenCount || 0, outT = (u.candidatesTokenCount || 0) + (u.thoughtsTokenCount || 0);
     const cost = (inT * PRICE_IN + outT * PRICE_OUT) / 1e6;
     const n = bump('brp_questions', 1), tot = bump('brp_cost_usd', cost);
     addTurn(q, md(ans.text) + (PLAN_Q.test(q) ? fullPlanTable(LAST_PLAN) : '') + `<p class="small">Model ${esc(ans.model || MODEL_NAME)} · ${inT} input + ${outT} output tokens ≈ $${cost.toFixed(4)} at paid-tier prices (free tier: $0) · questions asked in this browser: ${n ?? '?'} (≈ $${tot != null ? tot.toFixed(3) : '?'}) · data read ${esc(fmtTime(new Date(ctx.fetchedAt)))}</p>`);
-    $('status').textContent = ''; $('question').value = '';
+    setStatus(''); $('question').value = ''; $('pQuestion').value = '';
   } catch(e){
-    $('status').innerHTML = `<span class="err">${esc(e.message)}</span>`;
-  } finally { $('ask').disabled = false; }
+    setStatus(`<span class="err">${esc(e.message)}</span>`);
+  } finally { $('ask').disabled = false; $('pAsk').disabled = false; }
 }
 
 document.querySelectorAll('.qbtn').forEach(b => b.addEventListener('click', () => onAsk(b.textContent)));
 $('ask').addEventListener('click', () => onAsk());
 $('refresh').addEventListener('click', async () => { $('status').textContent = 'Loading live data…'; try { await refresh(null); $('status').textContent = ''; } catch(e){ $('status').innerHTML = `<span class="err">${esc(e.message)}</span>`; } });
-$('newChat').addEventListener('click', () => { history = []; $('conversation').innerHTML = ''; });
+$('newChat').addEventListener('click', () => { history = []; $('conversation').innerHTML = ''; $('pConversation').innerHTML = ''; });
+document.querySelectorAll('.pq').forEach(b => b.addEventListener('click', () => onAsk(b.textContent)));
+$('pAsk').addEventListener('click', () => onAsk($('pQuestion').value));
+$('pNewChat').addEventListener('click', () => { history = []; $('conversation').innerHTML = ''; $('pConversation').innerHTML = ''; });
+document.querySelectorAll('[data-ptab]').forEach(b => b.addEventListener('click', () => {
+  document.querySelectorAll('[data-ptab]').forEach(x => x.classList.toggle('on', x === b));
+  $('pTabWork').hidden = b.dataset.ptab !== 'work'; $('pTabHist').hidden = b.dataset.ptab !== 'hist'; $('pTabPolicy').hidden = b.dataset.ptab !== 'policy';
+}));
+$('vPoster').addEventListener('click', () => setView('poster'));
+$('vClassic').addEventListener('click', () => setView('classic'));
+(() => { let v = 'poster'; try { v = localStorage.getItem('brp_view') || 'poster'; } catch(e){} setView(v === 'classic' ? 'classic' : 'poster'); })();
 $('policyText').textContent = POLICY;
 refresh(null).catch(e => { $('fetchInfo').innerHTML = `<span class="err">${esc(e.message)}</span>`; $('stationCards').innerHTML = `<div class="err">${esc(e.message)}</div>`; });
 </script>
