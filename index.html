@@ -156,7 +156,7 @@ const HOLIDAYS = ['2026-01-01','2026-02-02','2026-03-17','2026-04-06','2026-05-0
 const POLICY = `DUBLIN BIKES REBALANCING POLICY (pilot, 12 central stations, agreed 9 Dec 2026)
 1. Who decides and by when: (a) The pilot: the Head of Operations approves or refuses a 3-month pilot of data-driven rebalancing at these 12 stations by 15 January 2027. (b) During the pilot: the shift supervisor makes the call for each 2-hour van round before it starts (rounds start 07:00, 09:00, 11:00, 13:00, 15:00, 17:00). The planner recommends; it never dispatches a van. Each call and its reason are recorded.
 2. The numbers that count: for each station, live bikes available now, and need_2h = the 75th percentile of net bikes lost over the next 2 hours for that station, hour and day type (weekday / weekend-or-holiday) in 2025, measured from windows that started at least half full (stored summary). Levels: REFILL NOW if live bikes = 0 or live bikes < need_2h. WATCH if not Refill now and live bikes <= the station's 25th percentile (p25) for this hour and day type. OK otherwise.
-3. Live sources: live bikes from the Dublin Bikes GBFS feed at each question. If the Open-Meteo forecast shows >= 0.5 mm rain in any hour of the next 2 hours, need_2h is multiplied by the 2025 rain factor for the time band (06-10: 0.82; 10-16: 0.76; 16-20: 0.80; other hours: no change), rounded. A station whose live report is more than 60 minutes old is flagged as stale.
+3. Live sources: live bikes from the Dublin Bikes GBFS feed at each question. If the Open-Meteo forecast shows >= 0.5 mm rain in any hour of the next 2 hours, need_2h is multiplied by the 2025 rain factor for the time band (06-10: 0.82; 10-16: 0.76; 16-20: 0.80; other hours: no change), rounded. If the live feed itself was last updated more than 60 minutes ago, every station is flagged as stale.
 4. Rehearsal columns and notes: live_bikes_override replaces the live bike count for that row. vans_override (first filled value in any row) replaces the number of vans. Both are always labelled REHEARSAL. in_pilot = no: not rated. A note containing "closed", "no visits" or "works": no van visit, flagged. A note containing "event": raise one level (OK -> Watch -> Refill now). Other notes are shown and change nothing.
 5. Vans: 2 vans x 2 visits = 4 visits per round, at most one visit per station per round. Refill-now stations are ranked by shortfall (need_2h - live bikes, at least 1 for a station at 0); tie -> higher 2025 weekday-morning empty share; tie -> smaller depot_minutes. Each visit brings refill_size bikes, or fewer if the docks are nearly full. Refill-now stations without a visit are flagged "no van this round". Watch stations get any visits left over, in the same order.
 6. Not covered: bike repairs, customer complaints and refunds, prices and memberships, safety incidents, stations outside the pilot, and full stations (no free docks). These go to customer service, maintenance or network planning.`;
@@ -278,9 +278,10 @@ function computePlan(live, scenario){
     if (ov != null){ st.bikes = ov; st.bikesSource = 'REHEARSAL value (live_bikes_override in Sheet)'; st.rehearsal.push(`live_bikes_override = ${ov}`); }
     if (scenario && scenario.id === id){ st.bikes = scenario.bikes; st.bikesSource = 'HYPOTHETICAL value from the question (what-if)'; st.hypothetical = true; }
     if (st.bikes == null){ st.level = 'Unknown'; st.error = 'Station not found in the live feed'; stations.push(st); continue; }
-    if (!st.rehearsal.length && !st.hypothetical && st.lastReported){
-      const ageMin = Math.round((now - st.lastReported) / 60000); st.ageMin = ageMin;
-      if (ageMin > STALE_MIN) st.flags.push(`Live report is ${ageMin} min old (stale, Rule 3) – check the station`);
+    if (st.lastReported) st.ageMin = Math.round((now - st.lastReported) / 60000);   // time since the station's count last changed
+    if (!st.rehearsal.length && !st.hypothetical && live.gbfsTime){
+      const feedAge = Math.round((now - live.gbfsTime) / 60000);
+      if (feedAge > STALE_MIN) st.flags.push(`Live feed is ${feedAge} min old (stale, Rule 3) – check the Dublin Bikes app`);
     }
     if (st.renting === false && !st.rehearsal.length) st.flags.push('Live feed says the station is not renting');
 
@@ -404,7 +405,7 @@ function renderAll(live, plan){
     if (s.error || s.notRated){ t += `<tr><td>${esc(s.name)}</td><td colspan="7" class="${s.error ? 'err' : ''}">${esc(s.error || s.reasons[0])}</td></tr>`; continue; }
     t += `<tr><td><strong>${esc(s.name)}</strong><br><span class="small">#${esc(s.id)} · ${esc(s.area)}</span></td>
       <td>${esc(s.bikes)}${s.rehearsal.length ? ' <span class="reh">REHEARSAL</span>' : ''}${s.hypothetical ? ' <span class="reh">WHAT-IF</span>' : ''}<br><span class="small">${esc(s.bikesSource)}</span></td>
-      <td class="small">${s.liveBikes != null ? esc(s.liveBikes) + ' bikes, ' + esc(s.liveDocks) + ' docks free' : '–'}<br>${esc(fmtTime(s.lastReported))}${s.ageMin != null ? ' (' + s.ageMin + ' min ago)' : ''}</td>
+      <td class="small">${s.liveBikes != null ? esc(s.liveBikes) + ' bikes, ' + esc(s.liveDocks) + ' docks free' : '–'}<br>${esc(fmtTime(s.lastReported))}${s.ageMin != null ? ' (last change ' + s.ageMin + ' min ago)' : ''}</td>
       <td>${esc(s.needAdj)}${plan.rainApplied ? `<br><span class="small">${esc(s.need2h)} × ${plan.rainFactor}</span>` : ''}</td><td>${esc(s.p25)}</td>
       <td>${lvl(s.level)}${s.rank ? '<br><span class="small">refill rank ' + s.rank + '</span>' : ''}</td>
       <td class="small">${s.reasons.map(esc).join('<br>')}</td>
@@ -492,7 +493,7 @@ async function refresh(question){
     vans: p.vans, vans_source: p.vansSource, visits_available: p.visits, visits_used: p.visitsUsed, van_plan: p.vanList, refill_order: p.refillOrder,
     rain_next_2h: p.rain, rain_rule_applied: p.rainApplied, rain_factor: p.rainFactor, next_round_start: p.nextRound,
     stations: p.stations.map(s => ({station_id: s.id, station: s.name, area: s.area, capacity: s.capacity, bikes_used: s.bikes, bikes_source: s.bikesSource,
-      live_bikes: s.liveBikes, live_docks_free: s.liveDocks, live_last_reported: s.lastReported ? fmtTime(s.lastReported) : null, need_2h_2025: s.need2h, need_2h_used: s.needAdj,
+      live_bikes: s.liveBikes, live_docks_free: s.liveDocks, live_last_change: s.lastReported ? fmtTime(s.lastReported) : null, need_2h_2025: s.need2h, need_2h_used: s.needAdj,
       p25_2025: s.p25, empty_share_this_hour_2025: s.emptyShareHour, weekday_morning_empty_share_2025: s.histEmptyPeak, level: LABEL[s.level] || s.level,
       shortfall: s.shortfall, refill_rank: s.rank || null, van: s.van || null, bring_up_to: s.bring ?? null, action: s.action, reasons: s.reasons, flags: s.flags,
       notes: s.notes, rehearsal_values_used: s.rehearsal, sheet: {depot_minutes: s.depot, refill_size: s.refill}, error: s.error || null}))});
