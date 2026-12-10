@@ -443,7 +443,7 @@ function computePlan(live, scenario){
     s.van = v.van; s.bring = Math.max(0, Math.min(s.refill ?? 10, room));
     v.stops.push({station: s.name, id: s.id, level: s.level, bring: s.bring});
   }
-  for (const s of refill) if (!s.van) s.flags.push('Refill now but no van this round (4 visits used) – Rule 5');
+  for (const s of refill) if (!s.van) s.flags.push(`Refill now but no van this round (all ${visits} visits used) – Rule 5`);
   for (const s of stations){
     if (s.level === 'Refill') s.action = s.van ? `${s.van}: bring up to ${s.bring} bikes this round` : (s.blocked ? 'Needs bikes but note says no visits' : 'Needs bikes – no van left this round');
     else if (s.level === 'Watch') s.action = s.van ? `${s.van} (spare visit): bring up to ${s.bring} bikes` : 'Watch: check again next round';
@@ -586,6 +586,7 @@ Rules for every answer:
 - Answer only the question asked. Do not add sections that were not asked for, and do not add opinions.
 - Be short and clear for a non-technical manager. For the round plan use one compact table with EVERY station in round_plan.stations (all rows, including OK stations), columns: station, level, bikes now, need_2h, reason, van; then one line on how the van visits were shared (Rule 5).
 - Show the numbers used and where each came from, with the time read (e.g. "3 bikes, Dublin Bikes live feed at 08:12; need_2h 9 from 2025 weekday 08:00 profile").
+- "Bikes now" is ALWAYS bikes_now_USE_THIS (the number the decision used). When a station has a rehearsal or what-if value, show that value and label it REHEARSAL or WHAT-IF; never show live_feed_bikes_before_any_override as the bikes now (you may mention it separately as the live reading).
 - If any value is a REHEARSAL value from the Sheet, say so clearly and do not give it a date. If a value is HYPOTHETICAL (what-if), say so and compare with the real plan.
 - Mention every flag (no van this round, stale data, notes that block a visit).
 - For questions about 2025 patterns, answer from big_data and say these are 2025 figures from ${ctx.data.big_data.data}.
@@ -752,8 +753,8 @@ async function refresh(question){
   const slim = p => p && ({profile_used: `${p.parts.daytype}${p.parts.holiday ? ' (public holiday)' : ''}, ${p.parts.hour}:00 Dublin time, ${p.parts.date}`, scenario: p.scenario,
     vans: p.vans, vans_source: p.vansSource, visits_available: p.visits, visits_used: p.visitsUsed, van_plan: p.vanList, refill_order: p.refillOrder,
     rain_next_2h: p.rain, rain_rule_applied: p.rainApplied, rain_factor: p.rainFactor, next_round_start: p.nextRound,
-    stations: p.stations.map(s => ({station_id: s.id, station: s.name, area: s.area, capacity: s.capacity, bikes_used: s.bikes, bikes_source: s.bikesSource,
-      live_bikes: s.liveBikes, live_docks_free: s.liveDocks, live_last_change: s.lastReported ? fmtTime(s.lastReported) : null, need_2h_2025: s.need2h, need_2h_used: s.needAdj,
+    stations: p.stations.map(s => ({station_id: s.id, station: s.name, area: s.area, capacity: s.capacity, bikes_now_USE_THIS: s.bikes, bikes_source: s.bikesSource,
+      live_feed_bikes_before_any_override: s.liveBikes, live_docks_free: s.liveDocks, live_last_change: s.lastReported ? fmtTime(s.lastReported) : null, need_2h_2025: s.need2h, need_2h_used: s.needAdj,
       p25_2025: s.p25, empty_share_this_hour_2025: s.emptyShareHour, weekday_morning_empty_share_2025: s.histEmptyPeak, level: LABEL[s.level] || s.level,
       shortfall: s.shortfall, refill_rank: s.rank || null, van: s.van || null, bring_up_to: s.bring ?? null, action: s.action, reasons: s.reasons, flags: s.flags,
       notes: s.notes, rehearsal_values_used: s.rehearsal, sheet: {depot_minutes: s.depot, refill_size: s.refill}, error: s.error || null}))});
